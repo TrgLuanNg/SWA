@@ -1,0 +1,129 @@
+# =============================================================================
+# SWA Distributed Ride-Hailing Platform - Master .gitignore
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. OpenStreetMap & OSRM Large Binary Data (Crucial: Files > 100MB blocked by GitHub)
+# -----------------------------------------------------------------------------
+*.osm.pbf
+*.pbf
+*.osrm
+*.osrm.*
+backend_all/services/osrm_vietnam/data/*
+!backend_all/services/osrm_vietnam/data/.gitkeep
+
+# -----------------------------------------------------------------------------
+# 2. Rust Build Artifacts (Matching Service & Tauri Apps)
+# -----------------------------------------------------------------------------
+**/target/
+**/*.rs.bk
+matching_service.exe
+matching_service.pdb
+
+# -----------------------------------------------------------------------------
+# 3. .NET / C# Build Artifacts (API Gateway, Trip Service, Payment Service)
+# -----------------------------------------------------------------------------
+**/bin/
+**/obj/
+**/.vs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.sln.docstates
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# -----------------------------------------------------------------------------
+# 4. Node.js & Frontend Artifacts (Rider App, Driver App)
+# -----------------------------------------------------------------------------
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+.eslintcache
+.stylelintcache
+
+# Package Manager Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# -----------------------------------------------------------------------------
+# 5. Tauri & Mobile Build Outputs
+# -----------------------------------------------------------------------------
+**/src-tauri/target/
+**/gen/android/.gradle/
+**/gen/android/build/
+**/gen/android/app/build/
+**/gen/android/.idea/
+**/gen/android/local.properties
+**/gen/apple/build/
+
+# -----------------------------------------------------------------------------
+# 6. Environment Configurations & Secrets
+# -----------------------------------------------------------------------------
+.env
+.env.*
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.local
+
+# Keep template/example environment configs
+!.env.example
+!.env.test.example
+
+# Certificates & Private Keys
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+
+# -----------------------------------------------------------------------------
+# 7. Database & Docker Volume Data
+# -----------------------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.rdb
+postgres_data/
+scylla_data/
+rabbitmq_data/
+zookeeper_data/
+kafka_data/
+
+# -----------------------------------------------------------------------------
+# 8. IDE & Operating System Junk
+# -----------------------------------------------------------------------------
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+
+# JetBrains / VS Code
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+*.swp
+*.swo

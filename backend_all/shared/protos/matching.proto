@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package matching;
+
+option csharp_namespace = "SWA.Matching.Grpc";
+
+service MatchingService {
+  rpc FindMatches (MatchRequest) returns (MatchResponse);
+  rpc UpdateDriverLocation (DriverLocationUpdate) returns (LocationUpdateResponse);
+  rpc SetDriverAvailability (DriverAvailabilityRequest) returns (DriverAvailabilityResponse);
+}
+
+message MatchRequest {
+  string trip_id = 1;
+  double pickup_lat = 2;
+  double pickup_lng = 3;
+  string vehicle_tier = 4;
+  double search_radius_km = 5;
+  int32 max_candidates = 6;
+}
+
+message DriverCandidate {
+  string driver_id = 1;
+  double lat = 2;
+  double lng = 3;
+  double distance_km = 4;
+  int32 estimated_eta_seconds = 5;
+  double rating = 6;
+  string vehicle_tier = 7;
+  string geohash_bucket = 8;
+}
+
+message MatchResponse {
+  bool success = 1;
+  string message = 2;
+  repeated DriverCandidate candidates = 3;
+  string selected_driver_id = 4;
+}
+
+message DriverLocationUpdate {
+  string driver_id = 1;
+  double lat = 2;
+  double lng = 3;
+  double bearing = 4;
+  double speed = 5;
+  string vehicle_tier = 6;
+  bool is_available = 7;
+  int64 timestamp = 8;
+}
+
+message LocationUpdateResponse {
+  bool success = 1;
+  string geohash_bucket = 2;
+}
+
+message DriverAvailabilityRequest {
+  string driver_id = 1;
+  bool is_available = 2;
+}
+
+message DriverAvailabilityResponse {
+  bool success = 1;
+  string message = 2;
+}

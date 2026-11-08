@@ -1,0 +1,179 @@
+services:
+  # ==========================================
+  # INFRASTRUCTURE & BROKERS
+  # ==========================================
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: swa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    networks:
+      - swa-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  scylladb:
+    image: scylladb/scylla:5.4
+    container_name: swa-scylladb
+    restart: unless-stopped
+    command: --smp 1 --memory 1G --overprovisioned 1 --api-address 0.0.0.0
+    ports:
+      - "9042:9042"
+    volumes:
+      - scylla_data:/var/lib/scylla
+      - ./scripts/init-scylla.cql:/init-scylla.cql:ro
+    networks:
+      - swa-network
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: swa-zookeeper
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - swa-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: swa-kafka
+    restart: unless-stopped
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - swa-network
+
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: swa-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - swa-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_port_connectivity"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # APPLICATION MICROSERVICES
+  # ==========================================
+  trip-service:
+    build:
+      context: ./services/trip_service
+      dockerfile: Dockerfile
+    container_name: swa-trip-service
+    restart: unless-stopped
+    ports:
+      - "5100:5100"
+    environment:
+      - ASPNETCORE_URLS=http://+:5100
+      - POSTGRES_CONNECTION=Host=postgres;Port=5432;Database=swa_trip_db;Username=postgres;Password=password123
+      - MATCHING_SERVICE_URL=http://matching-service:5200
+      - PAYMENT_SERVICE_URL=http://payment-service:5300
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - swa-network
+
+  matching-service:
+    build:
+      context: ./services/matching_service
+      dockerfile: Dockerfile
+    container_name: swa-matching-service
+    restart: unless-stopped
+    ports:
+      - "5200:5200"
+    environment:
+      - PORT=5200
+      - KAFKA_BROKERS=kafka:29092
+      - SCYLLA_URI=scylladb:9042
+    depends_on:
+      - scylladb
+      - kafka
+    networks:
+      - swa-network
+
+  payment-service:
+    build:
+      context: ./services/payment_service
+      dockerfile: Dockerfile
+    container_name: swa-payment-service
+    restart: unless-stopped
+    ports:
+      - "5300:5300"
+    environment:
+      - ASPNETCORE_URLS=http://+:5300
+      - POSTGRES_CONNECTION=Host=postgres;Port=5432;Database=swa_payment_db;Username=postgres;Password=password123
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - swa-network
+
+  # ==========================================
+  # TẦNG ĐIỀU PHỐI (API GATEWAY)
+  # ==========================================
+  api-gateway:
+    build:
+      context: ./api_gateway
+      dockerfile: Dockerfile
+    container_name: swa-api-gateway
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_URLS=http://+:5000
+      - ReverseProxy__Clusters__trip-cluster__Destinations__destination1__Address=http://trip-service:5100
+      - ReverseProxy__Clusters__matching-cluster__Destinations__destination1__Address=http://matching-service:5200
+      - ReverseProxy__Clusters__payment-cluster__Destinations__destination1__Address=http://payment-service:5300
+    depends_on:
+      - trip-service
+      - matching-service
+      - payment-service
+    networks:
+      - swa-network
+
+networks:
+  swa-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  scylla_data:
+  rabbitmq_data:

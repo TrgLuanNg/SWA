@@ -1,0 +1,1 @@
+# Keep this directory structure in Git while ignoring the large *.osm.pbf and *.osrm binary files.

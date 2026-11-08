@@ -1,0 +1,650 @@
+:root {
+  --font-sans: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Surface System (Kinetic Grid) */
+  --surface-canvas: #f8f9ff;
+  --surface-card: #ffffff;
+  --surface-recessed: #eef1f4;
+  --surface-divider: #e2e8f0;
+  --surface-border-focus: #0f172a;
+  --surface-tint-emerald: #ecfdf5;
+
+  /* Ink System */
+  --ink-primary: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #64748b;
+  --ink-white: #ffffff;
+
+  /* Semantic Accents */
+  --primary-emerald: #059669;
+  --primary-emerald-hover: #047857;
+  --secondary-carbon: #0f172a;
+  --secondary-carbon-hover: #1e293b;
+  --info-blue: #2563eb;
+  --critical-red: #dc2626;
+
+  /* Radii */
+  --radius-default: 4px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+
+  /* Spacing Scale (4px base) */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  box-shadow: none !important; /* Absolute 2D flat architecture, zero shadows */
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* App Shell: Split Workspace Layout */
+.app-shell {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  background-color: var(--surface-canvas);
+}
+
+.sidebar {
+  width: 420px;
+  min-width: 420px;
+  height: 100%;
+  background-color: var(--surface-card);
+  border-right: 1px solid var(--surface-divider);
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  overflow-y: auto;
+}
+
+.map-viewport {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  background-color: #f1f4f8;
+  overflow: hidden;
+}
+
+/* Header */
+.app-header {
+  padding: var(--space-lg);
+  border-bottom: 1px solid var(--surface-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo-tag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.badge-platform {
+  background-color: var(--secondary-carbon);
+  color: var(--ink-white);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: var(--radius-default);
+  letter-spacing: 0.05em;
+}
+
+.app-title {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+}
+
+/* Content Area */
+.sidebar-content {
+  padding: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  flex: 1;
+}
+
+/* Typography Classes */
+.headline-lg {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+  color: var(--ink-primary);
+}
+
+.body-md {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ink-secondary);
+}
+
+.body-sm {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.label-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.label-lg-mono {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Route Location Search Panel */
+.route-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.waypoint-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  position: relative;
+}
+
+.waypoint-indicator-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 16px;
+}
+
+.dot-pickup {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--primary-emerald);
+}
+
+.line-connect {
+  width: 1px;
+  height: 22px;
+  border-left: 1.5px dotted #94a3b8;
+  margin: 2px 0;
+}
+
+.sq-dropoff {
+  width: 8px;
+  height: 8px;
+  background-color: var(--ink-primary);
+  border-radius: 1px;
+}
+
+.waypoint-input-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.input-recessed {
+  height: 38px;
+  background-color: var(--surface-recessed);
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-default);
+  padding: 0 var(--space-md);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-primary);
+  outline: none;
+  width: 100%;
+}
+
+.input-recessed:focus {
+  border: 1.5px solid var(--surface-border-focus);
+  background-color: #ffffff;
+}
+
+/* Vehicle Tier Selection Cards */
+.tiers-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.tier-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: border-color 0.1s linear, background-color 0.1s linear;
+}
+
+.tier-card:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.tier-card.selected {
+  border: 2px solid var(--primary-emerald);
+  background-color: var(--surface-tint-emerald);
+}
+
+.tier-info-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tier-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tier-price-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.tier-fare {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+/* Status Chips & Badges */
+.badge-status {
+  padding: 2px 8px;
+  border-radius: var(--radius-default);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge-searching {
+  background-color: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.badge-enroute {
+  background-color: #eff6ff;
+  color: var(--info-blue);
+  border: 1px solid #bfdbfe;
+}
+
+.badge-active {
+  background-color: var(--surface-tint-emerald);
+  color: var(--primary-emerald);
+  border: 1px solid #a7f3d0;
+}
+
+/* Buttons */
+.btn-primary {
+  height: 42px;
+  background-color: var(--primary-emerald);
+  color: var(--ink-white);
+  border: 0;
+  border-radius: var(--radius-default);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-emerald-hover);
+}
+
+.btn-secondary {
+  height: 42px;
+  background-color: var(--secondary-carbon);
+  color: var(--ink-white);
+  border: 0;
+  border-radius: var(--radius-default);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+
+.btn-secondary:hover {
+  background-color: var(--secondary-carbon-hover);
+}
+
+.btn-destructive {
+  height: 38px;
+  background-color: var(--surface-card);
+  color: var(--critical-red);
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius-default);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+
+.btn-destructive:hover {
+  background-color: #fef2f2;
+}
+
+/* Map Canvas UI & Radar */
+.map-canvas-container {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  background-color: #f4f6fa;
+  background-image: 
+    linear-gradient(#e2e8f0 1px, transparent 1px),
+    linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.map-overlay-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 5;
+}
+
+.map-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+/* Active Ride Sheet */
+.active-ride-sheet {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.driver-profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--surface-divider);
+  padding-bottom: var(--space-sm);
+}
+
+.driver-avatar-box {
+  width: 44px;
+  height: 44px;
+  background-color: var(--secondary-carbon);
+  color: var(--ink-white);
+  border-radius: var(--radius-default);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+/* Leaflet Map Styles */
+.leaflet-map-canvas {
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* Custom Rider Waypoint Pins */
+.custom-rider-pin {
+  background: transparent;
+  border: none;
+}
+
+.leaflet-rider-waypoint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+  border: 2px solid #0f172a;
+}
+
+.leaflet-rider-waypoint.pickup {
+  border-color: #059669;
+}
+
+.leaflet-rider-waypoint.dropoff {
+  border-color: #0f172a;
+}
+
+.waypoint-pin {
+  font-size: 14px;
+}
+
+.waypoint-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+/* Nearby Driver Markers */
+.custom-nearby-driver-icon {
+  background: transparent;
+  border: none;
+}
+
+.leaflet-nearby-driver {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1.5px solid #2563eb;
+  padding: 2px 6px;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+  transition: all 0.2s ease;
+}
+
+.leaflet-nearby-driver.assigned {
+  border-color: #059669;
+  background-color: #ecfdf5;
+  transform: scale(1.1);
+}
+
+.driver-pin-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.driver-icon {
+  font-size: 14px;
+}
+
+.driver-plate-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+}
+
+/* Address Search Autocomplete */
+.address-search-container {
+  position: relative;
+  width: 100%;
+}
+
+.address-search-input-wrap {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+}
+
+.address-search-icon {
+  position: absolute;
+  left: 10px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.address-search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 32px 0 32px;
+  font-size: 13px;
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-default);
+  background-color: var(--surface-card);
+  color: var(--ink-primary);
+}
+
+.address-search-input:focus {
+  border-color: var(--ink-primary);
+  outline: none;
+}
+
+.address-search-spinner {
+  position: absolute;
+  right: 30px;
+  font-size: 12px;
+}
+
+.address-search-clear {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.address-search-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-default);
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 1000;
+}
+
+.address-search-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--surface-recessed);
+}
+
+.address-search-item:last-child {
+  border-bottom: none;
+}
+
+.address-search-item:hover {
+  background-color: var(--surface-tint-emerald);
+}
+
+.address-item-icon {
+  font-size: 14px;
+  margin-top: 2px;
+}
+
+.address-item-text {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.address-item-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.address-item-sub {
+  font-size: 11px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
