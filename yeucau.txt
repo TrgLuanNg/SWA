@@ -1,0 +1,415 @@
+# YÊU CẦU BÀI TẬP LỚN KIẾN TRÚC PHẦN MỀM – SWIFTRIDE
+
+## I. YÊU CẦU TỔNG QUAN
+
+Xây dựng dự án mẫu SwiftRide – hệ thống đặt xe kết nối hành khách (Rider) và tài xế (Driver), áp dụng kiến trúc Microservices.
+
+Các yêu cầu và phạm vi chính:
+
+1. Áp dụng kiến trúc Microservices với tối đa 3 dịch vụ cốt lõi.
+2. Payment Service (dịch vụ thanh toán) là thành phần bắt buộc.
+3. Đề xuất 3 cơ sở dữ liệu riêng cho 3 dịch vụ. Có thể sử dụng cùng một loại hệ quản trị cơ sở dữ liệu nhưng phải tách database hoặc schema theo từng service.
+4. Sử dụng hệ sinh thái công nghệ .NET.
+5. Trình bày kiến trúc Client Architecture.
+6. Xây dựng Flowchart mô tả vòng đời chuyến đi.
+7. Trình bày cách áp dụng đầy đủ 5 nguyên tắc SOLID, kèm ví dụ bằng .NET.
+8. Trình bày các Design Pattern sử dụng trong hệ thống.
+9. Đề xuất ngăn xếp công nghệ và cấu trúc mã nguồn.
+10. Phân tích các Trade-off và yêu cầu chất lượng khi lựa chọn Microservices.
+
+Hệ thống có thể triển khai luồng nghiệp vụ cơ bản trước. Message Broker, Transactional Outbox và Observability được xem là những phần có thể mở rộng.
+
+## II. PHÂN TÍCH BÀI TOÁN SWIFTRIDE
+
+### 2.1. Bối cảnh hệ thống
+
+1. Giới thiệu hệ thống đặt xe SwiftRide.
+2. Trình bày mô hình Two-sided Marketplace kết nối Rider và Driver.
+3. Giải thích vai trò của hành khách và tài xế.
+4. Phân tích yêu cầu về độ tin cậy và cân bằng cung – cầu theo thời gian, không gian.
+
+### 2.2. Quy trình nghiệp vụ đặt xe
+
+Trình bày đầy đủ quy trình từ khi đặt xe đến khi thanh toán:
+
+1. Rider mở ứng dụng, chọn điểm đón và điểm đến.
+2. Rider gửi yêu cầu đặt xe thông qua API Gateway.
+3. Trip Service tạo chuyến đi ở trạng thái Requested và lưu vào SQL Server.
+4. Matching & Pricing Service tìm tài xế gần nhất và tính giá dự kiến.
+5. Rider xem và xác nhận giá chuyến đi.
+6. Nếu Rider từ chối giá, hệ thống hủy chuyến.
+7. Nếu Rider đồng ý, hệ thống gửi đề xuất đến tài xế.
+8. Nếu tài xế từ chối, hệ thống tiếp tục tìm tài xế khác trong giới hạn k lần thử.
+9. Nếu vượt quá số lần thử, chuyến đi được xác định không thành công.
+10. Nếu tài xế chấp nhận, hệ thống cập nhật trạng thái chuyến đi.
+11. Tài xế di chuyển đến điểm đón.
+12. Tài xế đón khách và thực hiện chuyến đi.
+13. Tài xế trả khách tại điểm đến.
+14. Trip Service phát sự kiện để Payment Service xử lý thanh toán.
+15. Payment Service ghi nhận giao dịch vào PostgreSQL.
+16. Khi thanh toán hoàn tất, chuyến đi kết thúc thành công.
+
+### 2.3. Công thức tính giá
+
+1. Trình bày công thức ước lượng giá chuyến đi được cung cấp trong tài liệu.
+2. Giải thích các thành phần: quãng đường, thời gian ước lượng, đơn giá quãng đường, đơn giá thời gian, hệ số giá động, phí phụ, hệ số khuyến mãi và thuế.
+3. Trình bày vai trò của Matching & Pricing Service trong quá trình tính giá.
+
+### 2.4. Phân chia 3 Microservice
+
+1. Trip Service: Quản lý vòng đời chuyến đi và các trạng thái.
+2. Matching & Pricing Service: Tìm tài xế gần nhất và tính giá.
+3. Payment Service: Xử lý thanh toán và quản lý sổ cái giao dịch.
+
+## III. CLIENT ARCHITECTURE – KIẾN TRÚC PHÍA CLIENT
+
+### 3.1. Sơ đồ kiến trúc tổng quan
+
+1. Trình bày sơ đồ kiến trúc logic của SwiftRide.
+2. Thể hiện Rider App và Driver App.
+3. Thể hiện API Gateway sử dụng YARP.
+4. Thể hiện 3 Microservice.
+5. Thể hiện cơ sở dữ liệu riêng của từng service.
+6. Thể hiện RabbitMQ dùng để truyền sự kiện.
+7. Thể hiện cách các thành phần kết nối và giao tiếp.
+
+### 3.2. Các tầng kiến trúc
+
+1. Presentation Layer: Rider App và Driver App xử lý giao diện, kiểm tra dữ liệu đầu vào và gọi API.
+2. Edge/Gateway Layer: Định tuyến, xác thực JWT, Rate Limiting và Aggregation.
+3. Application Layer: Các Microservice xử lý nghiệp vụ và sở hữu dữ liệu riêng.
+4. Integration Layer: RabbitMQ truyền các sự kiện nghiệp vụ.
+
+### 3.3. API Gateway
+
+1. Giới thiệu API Gateway và vai trò trong hệ thống.
+2. Trình bày công nghệ YARP (Yet Another Reverse Proxy).
+3. Giải thích chức năng định tuyến yêu cầu.
+4. Giải thích xác thực JWT.
+5. Giải thích Rate Limiting và Aggregation.
+6. Phân biệt API Gateway và Backend for Frontend (BFF).
+7. Trình bày khả năng mở rộng thành Rider BFF và Driver BFF.
+
+### 3.4. Giao tiếp giữa các Microservice
+
+1. Giao tiếp đồng bộ bằng REST hoặc gRPC.
+2. Giao tiếp bất đồng bộ thông qua RabbitMQ.
+3. Trình bày các sự kiện TripAccepted, RideCompleted và PaymentSettled.
+4. Giải thích trường hợp cần phản hồi ngay và trường hợp sử dụng sự kiện.
+
+### 3.5. Cơ sở dữ liệu
+
+1. Trip Service sử dụng SQL Server để quản lý trạng thái chuyến đi.
+2. Matching & Pricing Service sử dụng MongoDB để lưu và truy vấn dữ liệu vị trí tài xế.
+3. Payment Service sử dụng PostgreSQL để quản lý thanh toán và sổ cái.
+4. Trình bày nguyên tắc Database per Service.
+5. Giải thích Polyglot Persistence.
+6. Phân tích lợi ích và chi phí vận hành khi sử dụng nhiều cơ sở dữ liệu.
+
+## IV. FLOWCHART – VÒNG ĐỜI MỘT CHUYẾN ĐI
+
+### 4.1. Xây dựng sơ đồ Flowchart
+
+Sơ đồ phải mô tả:
+
+1. Bắt đầu.
+2. Rider yêu cầu đặt xe.
+3. Gửi yêu cầu đến Matching & Pricing Service.
+4. Tìm tài xế và tính giá.
+5. Hiển thị giá cho Rider.
+6. Kiểm tra Rider đồng ý hay từ chối.
+7. Nếu Rider từ chối, hủy chuyến.
+8. Nếu Rider đồng ý, gửi đề xuất đến tài xế.
+9. Kiểm tra tài xế chấp nhận hay từ chối.
+10. Nếu tài xế từ chối và chưa vượt quá k lần, tìm tài xế khác.
+11. Nếu vượt quá k lần, kết thúc không thành công.
+12. Nếu tài xế nhận chuyến, chuyển sang trạng thái đang đến.
+13. Cập nhật trạng thái đã đón khách.
+14. Cập nhật trạng thái đã trả khách.
+15. Gửi yêu cầu thanh toán đến Payment Service.
+16. Kiểm tra thanh toán thành công hoặc thất bại.
+17. Nếu thanh toán thất bại, Retry có giới hạn.
+18. Nếu vẫn thất bại, chuyển sang trạng thái chờ xử lý.
+19. Nếu thanh toán thành công, hoàn tất chuyến đi.
+
+### 4.2. Quản lý trạng thái chuyến đi
+
+Trình bày các trạng thái:
+
+1. Requested.
+2. DriverAccepted.
+3. EnRoute.
+4. PickedUp.
+5. DroppedOff.
+6. PaymentPending.
+7. Paid.
+8. Cancelled.
+9. Failed.
+
+Giải thích vai trò của Trip Service trong việc quản lý và chuyển đổi trạng thái hợp lệ.
+
+### 4.3. Xử lý lỗi
+
+1. Xử lý Rider từ chối giá.
+2. Xử lý tài xế từ chối chuyến đi.
+3. Giới hạn số lần tìm tài xế.
+4. Xử lý thanh toán thất bại.
+5. Áp dụng Retry có giới hạn.
+6. Sử dụng Idempotency Key để tránh thanh toán trùng.
+7. Không báo thanh toán thành công khi giao dịch chưa hoàn tất.
+
+## V. CHI TIẾT BA MICROSERVICE
+
+### 5.1. Trip Service
+
+1. Khởi tạo chuyến đi.
+2. Quản lý trạng thái chuyến đi.
+3. Kiểm soát chuyển trạng thái hợp lệ.
+4. Áp dụng State Pattern.
+5. Phát sự kiện nghiệp vụ.
+6. Lưu dữ liệu vào SQL Server.
+
+Các API tiêu biểu:
+
+- POST /trips
+- POST /trips/{id}/driver-accept
+- POST /trips/{id}/pickup
+- POST /trips/{id}/dropoff
+
+### 5.2. Matching & Pricing Service
+
+1. Tìm tài xế gần nhất.
+2. Sử dụng Geo-query trên MongoDB.
+3. Tính giá chuyến đi.
+4. Áp dụng Strategy Pattern.
+5. Hỗ trợ các chiến lược Standard Pricing, Surge Pricing và Promotion Pricing.
+
+Các API tiêu biểu:
+
+- POST /match
+- POST /quote
+
+### 5.3. Payment Service
+
+1. Tạo giao dịch thanh toán.
+2. Ghi nhận sổ cái giao dịch.
+3. Sử dụng PostgreSQL.
+4. Xử lý hoàn tiền.
+5. Hỗ trợ hành động bồi thường khi Saga thất bại.
+6. Áp dụng Idempotency để tránh trừ tiền hai lần.
+7. Không lưu trực tiếp số thẻ hoặc CVV; chỉ lưu token do cổng thanh toán cấp.
+
+Các API tiêu biểu:
+
+- POST /payments
+- POST /payments/{id}/refund
+
+## VI. ÁP DỤNG 5 NGUYÊN TẮC SOLID
+
+Yêu cầu trình bày khái niệm, cách áp dụng và ví dụ mã nguồn C#/.NET cho từng nguyên tắc.
+
+### 6.1. Single Responsibility Principle (SRP)
+
+1. Trình bày nguyên tắc một lớp chỉ có một lý do để thay đổi.
+2. Tách trách nhiệm tính giá và lưu trữ dữ liệu.
+3. Minh họa lớp FareCalculator.
+4. Minh họa lớp TripRepository.
+5. Giải thích lợi ích của việc phân chia trách nhiệm.
+
+### 6.2. Open/Closed Principle (OCP)
+
+1. Trình bày nguyên tắc mở rộng mà không cần sửa đổi mã nguồn cũ.
+2. Định nghĩa interface IPricingStrategy.
+3. Xây dựng StandardPricing.
+4. Mở rộng thêm SurgePricing.
+5. Giải thích cách bổ sung chiến lược tính giá mới.
+
+### 6.3. Liskov Substitution Principle (LSP)
+
+1. Trình bày nguyên tắc thay thế lớp triển khai.
+2. Xác định hợp đồng hành vi của IPricingStrategy.
+3. Đảm bảo chiến lược tính giá trả về giá trị hợp lệ, không âm.
+4. Minh họa kiểm tra giá không hợp lệ.
+5. Giải thích yêu cầu kiểm thử hợp đồng hành vi.
+
+### 6.4. Interface Segregation Principle (ISP)
+
+1. Trình bày nguyên tắc phân chia interface.
+2. Tách interface đọc và ghi dữ liệu.
+3. Minh họa ITripReader.
+4. Minh họa ITripWriter.
+5. Giải thích cách giảm sự phụ thuộc giữa các thành phần.
+
+### 6.5. Dependency Inversion Principle (DIP)
+
+1. Trình bày nguyên tắc phụ thuộc vào abstraction.
+2. Minh họa TripService sử dụng ITripWriter.
+3. Minh họa TripService sử dụng IEventBus.
+4. Áp dụng Dependency Injection trong .NET.
+5. Đăng ký TripRepository và RabbitMqEventBus trong DI Container.
+6. Giải thích lợi ích đối với khả năng bảo trì và kiểm thử.
+
+## VII. CÁC DESIGN PATTERN SỬ DỤNG TRONG SWIFTRIDE
+
+### 7.1. State Pattern
+
+1. Trình bày State Pattern.
+2. Áp dụng quản lý vòng đời chuyến đi.
+3. Kiểm soát các trạng thái và transition hợp lệ.
+4. Minh họa các lớp TripState, RequestedState, AcceptedState và CompletedState.
+
+### 7.2. Strategy Pattern
+
+1. Trình bày Strategy Pattern.
+2. Áp dụng các chiến lược tính giá.
+3. Standard Pricing.
+4. Surge Pricing.
+5. Promotion Pricing.
+
+### 7.3. Repository Pattern
+
+1. Trình bày Repository Pattern.
+2. Trừu tượng hóa truy cập cơ sở dữ liệu.
+3. Tách logic nghiệp vụ và logic lưu trữ.
+
+### 7.4. Factory Pattern
+
+1. Trình bày Factory Pattern.
+2. Áp dụng tạo đối tượng PaymentMethod.
+3. Hỗ trợ phương thức thanh toán Card và Wallet.
+
+### 7.5. Observer / Publish–Subscribe Pattern
+
+1. Trình bày Observer/Pub-Sub.
+2. Sử dụng RabbitMQ để phát sự kiện.
+3. Giải thích cách các Microservice nhận và xử lý sự kiện.
+
+### 7.6. API Gateway Pattern
+
+1. Trình bày API Gateway Pattern.
+2. Tạo điểm truy cập chung cho Client.
+3. Sử dụng YARP để định tuyến.
+
+### 7.7. Saga Pattern
+
+1. Trình bày Saga Pattern.
+2. Quản lý quy trình nghiệp vụ trải qua nhiều Microservice.
+3. Trình bày hành động bồi thường khi xảy ra lỗi.
+4. Giải thích hai cách phối hợp Orchestration và Choreography.
+
+### 7.8. Transactional Outbox Pattern
+
+1. Trình bày Outbox Pattern.
+2. Ghi dữ liệu nghiệp vụ và sự kiện Outbox trong cùng transaction.
+3. Sử dụng worker để phát sự kiện sau khi transaction thành công.
+4. Giải thích vai trò của Outbox trong việc đảm bảo độ tin cậy của sự kiện.
+
+## VIII. NGĂN XẾP CÔNG NGHỆ .NET
+
+### 8.1. Các công nghệ đề xuất
+
+1. .NET 10 (LTS): Nền tảng phát triển.
+2. ASP.NET Core Minimal API hoặc Controllers: Xây dựng Web API.
+3. Entity Framework Core 10: ORM cho SQL Server và PostgreSQL.
+4. MongoDB.Driver: Truy cập MongoDB.
+5. YARP: API Gateway.
+6. RabbitMQ: Message Broker.
+7. MassTransit: Thư viện giao tiếp thông điệp.
+8. OAuth 2.0/OpenID Connect: Xác thực và ủy quyền.
+9. JWT Bearer: Xác thực yêu cầu API.
+10. Docker: Container hóa ứng dụng.
+11. Docker Compose: Quản lý nhiều Container.
+12. xUnit: Kiểm thử.
+13. Moq: Tạo đối tượng giả lập khi kiểm thử.
+14. OpenTelemetry: Thu thập log, metric và distributed trace.
+
+### 8.2. Cấu trúc thư mục dự án
+
+Trình bày cấu trúc Solution SwiftRide gồm:
+
+1. ApiGateway.
+2. TripService.
+3. MatchingService.
+4. PaymentService.
+5. Tests.
+6. File docker-compose.yml.
+7. File SwiftRide.sln.
+
+Các Microservice được tổ chức theo các tầng:
+
+- Domain.
+- Application.
+- Infrastructure.
+- API.
+
+## IX. TRADE-OFF VÀ YÊU CẦU CHẤT LƯỢNG
+
+### 9.1. Lựa chọn kiến trúc
+
+1. So sánh Monolithic Architecture và Microservices Architecture.
+2. Trình bày Modular Monolith.
+3. Phân tích lợi ích của Microservices.
+4. Phân tích chi phí và độ phức tạp của hệ thống phân tán.
+5. Giải thích lý do lựa chọn Microservices cho SwiftRide.
+6. Trình bày lộ trình xây dựng từ module đến các service độc lập.
+
+### 9.2. Tính nhất quán dữ liệu
+
+1. Strong Consistency trong phạm vi một service.
+2. Eventual Consistency giữa các service.
+3. Transactional Outbox.
+4. Idempotent Consumer.
+5. Cơ chế giao nhận message At-least-once.
+
+### 9.3. Độ tin cậy
+
+1. Timeout cho các lời gọi mạng.
+2. Retry đối với lỗi tạm thời.
+3. Exponential Backoff.
+4. Jitter.
+5. Dead-letter Queue.
+6. Saga và các hành động bồi thường.
+7. Đảm bảo không xử lý thanh toán trùng lặp.
+
+### 9.4. Bảo mật
+
+1. Sử dụng OAuth 2.0/OpenID Connect.
+2. Xác thực tại API Gateway.
+3. Kiểm tra quyền truy cập tại từng Microservice.
+4. Không ghi log token và thông tin thanh toán nhạy cảm.
+5. Không lưu secret trực tiếp trong source code.
+6. Bảo vệ thông tin cá nhân và dữ liệu giao dịch.
+
+### 9.5. Khả năng quan sát hệ thống
+
+1. Sử dụng CorrelationId hoặc Trace Context.
+2. Thu thập Logs.
+3. Thu thập Metrics.
+4. Thu thập Distributed Traces.
+5. Sử dụng OpenTelemetry.
+
+Các chỉ số cần theo dõi:
+
+- Tỷ lệ đặt xe thành công.
+- Thời gian tìm tài xế.
+- Độ trễ API.
+- Tỷ lệ thanh toán lỗi.
+- Độ dài hàng đợi.
+
+## X. TỔNG KẾT YÊU CẦU
+
+Bài tập lớn SwiftRide tập trung vào sáu nội dung kiến trúc phần mềm chính:
+
+1. Client Architecture: Thiết kế kiến trúc tổng quan, các tầng hệ thống, API Gateway, giao tiếp giữa Microservices và quản lý cơ sở dữ liệu riêng.
+
+2. Flowchart: Xây dựng sơ đồ vòng đời chuyến đi, mô tả các trạng thái, điều kiện chuyển trạng thái và xử lý lỗi.
+
+3. SOLID: Trình bày đầy đủ năm nguyên tắc thiết kế hướng đối tượng và minh họa bằng mã nguồn C#/.NET.
+
+4. Design Pattern: Phân tích và áp dụng State, Strategy, Repository, Factory, Observer/Pub-Sub, API Gateway, Saga và Outbox.
+
+5. Ngăn xếp công nghệ .NET: Đề xuất Framework, cơ sở dữ liệu, API Gateway, Message Broker, công nghệ xác thực, Container, công cụ kiểm thử và cấu trúc mã nguồn.
+
+6. Trade-off: Phân tích sự đánh đổi khi lựa chọn Microservices, các yêu cầu về tính nhất quán, độ tin cậy, bảo mật và khả năng quan sát hệ thống.
+
+**Lưu ý về phạm vi:** Tài liệu là bản mô tả bài tập và thiết kế tham khảo. Những nội dung như sơ đồ kiến trúc, Flowchart, ví dụ SOLID và State Pattern đã được cung cấp trong tài liệu. Các phần như Message Broker, Outbox và Observability được xác định là phần mở rộng, không phải toàn bộ đều bắt buộc triển khai hoàn chỉnh trong phiên bản cơ bản.

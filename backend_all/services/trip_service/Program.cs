@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using TripService.Infrastructure;
-using TripService.Services;
+using TripService.Infrastructure.Persistence;
+using TripService.Application.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,22 +10,15 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 builder.Services.AddHttpClient();
 
-// Database setup: Use PostgreSQL if configured, otherwise use in-memory database
-var pgConnection = builder.Configuration.GetConnectionString("PostgresConnection") 
-    ?? Environment.GetEnvironmentVariable("POSTGRES_CONNECTION");
+// SQL Server is required; fail explicitly instead of silently losing data in memory.
+var sqlConnection = Environment.GetEnvironmentVariable("SQLSERVER_CONNECTION")
+    ?? builder.Configuration.GetConnectionString("SqlServerConnection");
+if (string.IsNullOrWhiteSpace(sqlConnection))
+    throw new InvalidOperationException("Configure SQLSERVER_CONNECTION or ConnectionStrings:SqlServerConnection for Trip Service.");
 
 builder.Services.AddDbContext<TripDbContext>(options =>
-{
-    if (!string.IsNullOrEmpty(pgConnection))
-    {
-        options.UseNpgsql(pgConnection)
-               .UseSnakeCaseNamingConvention();
-    }
-    else
-    {
-        options.UseInMemoryDatabase("swa_trip_db");
-    }
-});
+    options.UseSqlServer(sqlConnection, sql => sql.EnableRetryOnFailure())
+           .UseSnakeCaseNamingConvention());
 
 builder.Services.AddScoped<TripManager>();
 
@@ -39,11 +32,11 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Ensure DB is initialized (and created if in-memory)
+// Create the dedicated SQL Server database and schema on first startup.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<TripDbContext>();
-    db.Database.EnsureCreated();
+    await db.Database.EnsureCreatedAsync();
 }
 
 app.UseCors("AllowAll");
@@ -55,11 +48,16 @@ if (app.Environment.IsDevelopment())
 
 app.MapControllers();
 
-app.MapGet("/health", () => Results.Ok(new
+app.MapGet("/health", async (TripDbContext db, CancellationToken ct) =>
 {
-    status = "healthy",
-    service = "trip_service",
-    timestamp = DateTime.UtcNow
-}));
+    var connected = await db.Database.CanConnectAsync(ct);
+    return Results.Json(new
+    {
+        status = connected ? "healthy" : "unhealthy",
+        service = "trip_service",
+        persistence = "sqlserver",
+        timestamp = DateTime.UtcNow
+    }, statusCode: connected ? 200 : 503);
+});
 
 app.Run();

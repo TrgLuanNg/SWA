@@ -1,0 +1,204 @@
+Để đúng hoàn toàn với `yeucau.txt`, bạn nên thực hiện theo thứ tự sau:
+
+## 1. Chuyển Matching Service từ Rust sang .NET
+
+Hiện tại:
+
+- `matching_service` đang viết bằng Rust.
+- Yêu cầu quy định sử dụng hệ sinh thái .NET.
+- Matching Service đang dùng ScyllaDB, trong khi yêu cầu là MongoDB.
+
+Nên chuyển thành:
+
+```text
+services/
+└── matching_service/
+    ├── API/
+    ├── Application/
+    │   ├── DTOs/
+    │   └── Services/
+    ├── Domain/
+    │   ├── Entities/
+    │   └── Strategies/
+    ├── Infrastructure/
+    │   ├── Persistence/
+    │   └── Routing/
+    ├── MatchingService.csproj
+    └── Program.cs
+```
+
+## 2. Đổi cơ sở dữ liệu đúng yêu cầu
+
+| Service | Hiện tại | Yêu cầu |
+|---|---|---|
+| Trip Service | PostgreSQL/InMemory | SQL Server |
+| Matching Service | Rust + ScyllaDB | .NET + MongoDB |
+| Payment Service | PostgreSQL | PostgreSQL |
+
+Cần cập nhật:
+
+- `docker-compose.yml`
+- `init-db.sql`
+- Cấu hình connection string của từng service.
+- Package EF Core SQL Server cho Trip Service.
+- `MongoDB.Driver` cho Matching Service.
+
+## 3. Bổ sung Pricing vào Matching Service
+
+Matching Service phải có tối thiểu:
+
+```text
+POST /api/matching/match
+POST /api/matching/quote
+```
+
+Áp dụng Strategy Pattern:
+
+```text
+IPricingStrategy
+├── StandardPricingStrategy
+├── SurgePricingStrategy
+└── PromotionPricingStrategy
+```
+
+Đây là phần hiện tại còn thiếu rõ nhất so với yêu cầu.
+
+## 4. Chuẩn hóa trạng thái chuyến đi
+
+Hiện Trip Service đang dùng các trạng thái như `SEARCHING`, `ACCEPTED`, `COMPLETED`.
+
+Cần bổ sung hoặc ánh xạ đầy đủ:
+
+```text
+Requested
+DriverAccepted
+EnRoute
+PickedUp
+DroppedOff
+PaymentPending
+Paid
+Cancelled
+Failed
+```
+
+Nên đặt logic chuyển trạng thái trong Domain, không để Controller tự xử lý.
+
+## 5. Tách đúng Clean Architecture hơn
+
+Hiện đã có thư mục:
+
+```text
+API
+Application
+Domain
+Infrastructure
+```
+
+Nhưng `TripManager` và `LedgerService` vẫn phụ thuộc trực tiếp vào `DbContext`.
+
+Cần bổ sung abstraction:
+
+```text
+Application/
+├── Interfaces/
+│   ├── ITripRepository.cs
+│   ├── IPaymentRepository.cs
+│   ├── IMatchingClient.cs
+│   └── IEventBus.cs
+```
+
+Sau đó:
+
+```text
+Application → Interfaces
+Infrastructure → triển khai Interfaces
+```
+
+## 6. Bổ sung các Design Pattern bắt buộc
+
+Nên triển khai tối thiểu:
+
+- **State Pattern**: trạng thái chuyến đi.
+- **Strategy Pattern**: tính giá.
+- **Repository Pattern**: truy cập database.
+- **Factory Pattern**: tạo phương thức thanh toán.
+- **Observer/Pub-Sub**: RabbitMQ event.
+- **API Gateway Pattern**: YARP.
+- **Saga Pattern**: xử lý quy trình chuyến đi và thanh toán.
+- **Transactional Outbox**: đảm bảo lưu event cùng transaction.
+
+`matching.proto` tại `matching.proto` hiện có thể giữ nếu dùng gRPC, nhưng cần quyết định rõ: dùng REST hay gRPC, tránh để file tồn tại nhưng không được sử dụng.
+
+## 7. Hoàn thiện API Gateway
+
+`Program.cs` hiện đã có YARP và rate limiting.
+
+Cần bổ sung:
+
+- JWT Authentication.
+- Authorization theo Rider/Driver.
+- Correlation ID.
+- Route riêng cho:
+  - `/api/trips`
+  - `/api/matching`
+  - `/api/payments`
+- Không dùng token giả dạng `driver...` trong production.
+
+## 8. Bổ sung RabbitMQ event
+
+Tạo các event:
+
+```text
+TripCreated
+TripAccepted
+RideCompleted
+PaymentRequested
+PaymentSettled
+PaymentFailed
+```
+
+Luồng chính:
+
+```text
+Trip Service
+    → RideCompleted
+Payment Service
+    → PaymentSettled hoặc PaymentFailed
+Trip Service
+    → Paid hoặc Failed
+```
+
+## 9. Bổ sung kiểm thử
+
+Cần có:
+
+```text
+tests/
+├── TripService.Tests/
+├── MatchingService.Tests/
+└── PaymentService.Tests/
+```
+
+Kiểm thử tối thiểu:
+
+- Transition hợp lệ/không hợp lệ.
+- Standard/Surge/Promotion pricing.
+- Tìm tài xế theo bán kính.
+- Idempotency thanh toán.
+- Double-entry ledger.
+- Retry khi thanh toán thất bại.
+- Saga compensation.
+
+## Thứ tự nên làm ngay
+
+1. **Migrate Matching Service sang ASP.NET Core/.NET.**
+2. Đổi ScyllaDB thành MongoDB.
+3. Đổi Trip Service sang SQL Server.
+4. Thêm API `/quote` và Pricing Strategy.
+5. Chuẩn hóa trạng thái Trip.
+6. Thêm Repository/Interface để hoàn thiện Clean Architecture.
+7. Thêm RabbitMQ events và Outbox.
+8. Thêm JWT và authorization.
+9. Bổ sung tests và tài liệu kiến trúc.
+
+**Ưu tiên cao nhất hiện tại là Matching Service**, vì đây là điểm đang lệch trực tiếp với hai yêu cầu lớn: dùng .NET và sử dụng MongoDB.

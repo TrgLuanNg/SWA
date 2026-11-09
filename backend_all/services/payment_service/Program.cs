@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using PaymentService.Infrastructure;
-using PaymentService.Services;
+using PaymentService.Infrastructure.Persistence;
+using PaymentService.Application.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

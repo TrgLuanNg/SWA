@@ -1,26 +1,12 @@
-# Stage 1: Build Rust Application (Fast multi-unit compilation)
-FROM rust:slim AS build
-WORKDIR /usr/src/matching_service
-
-RUN apt-get update && apt-get install -y --no-install-recommends g++ make && rm -rf /var/lib/apt/lists/*
-
-COPY Cargo.toml Cargo.lock* ./
-COPY src ./src
-
-RUN cargo build --release
-
-# Stage 2: Runtime
-FROM debian:bookworm-slim AS final
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY MatchingService.csproj ./
+RUN dotnet restore MatchingService.csproj
+COPY . ./
+RUN dotnet publish MatchingService.csproj -c Release -o /app/publish /p:UseAppHost=false
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    libstdc++6 \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY --from=build /usr/src/matching_service/target/release/matching_service /app/matching_service
-
+COPY --from=build /app/publish .
 EXPOSE 5200
-ENV PORT=5200
-
-ENTRYPOINT ["/app/matching_service"]
+ENV ASPNETCORE_URLS=http://+:5200
+ENTRYPOINT ["dotnet", "MatchingService.dll"]

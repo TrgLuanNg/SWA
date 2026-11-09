@@ -22,18 +22,40 @@ services:
       timeout: 5s
       retries: 5
 
-  scylladb:
-    image: scylladb/scylla:5.4
-    container_name: swa-scylladb
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
     restart: unless-stopped
-    command: --smp 1 --memory 1G --overprovisioned 1 --api-address 0.0.0.0
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-SwaLocal_2026!}
     ports:
-      - "9042:9042"
+      - "1433:1433"
     volumes:
-      - scylla_data:/var/lib/scylla
-      - ./scripts/init-scylla.cql:/init-scylla.cql:ro
+      - sqlserver_data:/var/opt/mssql
     networks:
       - swa-network
+    healthcheck:
+      test: ["CMD-SHELL", '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" -b -o /dev/null']
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - swa-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
@@ -98,14 +120,25 @@ services:
       - "5100:5100"
     environment:
       - ASPNETCORE_URLS=http://+:5100
-      - POSTGRES_CONNECTION=Host=postgres;Port=5432;Database=swa_trip_db;Username=postgres;Password=password123
+      - SQLSERVER_CONNECTION=Server=sqlserver,1433;Database=swa_trip_db;User Id=sa;Password=${MSSQL_SA_PASSWORD:-SwaLocal_2026!};Encrypt=True;TrustServerCertificate=True
       - MATCHING_SERVICE_URL=http://matching-service:5200
       - PAYMENT_SERVICE_URL=http://payment-service:5300
     depends_on:
-      postgres:
+      sqlserver:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    networks:
+      - swa-network
+
+  osrm-vietnam:
+    image: osrm/osrm-backend:latest
+    restart: unless-stopped
+    command: osrm-routed --algorithm mld /data/vietnam-latest.osrm --max-matching-size 1000
+    volumes:
+      - ./services/osrm_vietnam/data:/data
+    ports:
+      - "5001:5000"
     networks:
       - swa-network
 
@@ -118,12 +151,14 @@ services:
     ports:
       - "5200:5200"
     environment:
-      - PORT=5200
-      - KAFKA_BROKERS=kafka:29092
-      - SCYLLA_URI=scylladb:9042
+      - ASPNETCORE_URLS=http://+:5200
+      - MONGO_CONNECTION=mongodb://mongodb:27017
+      - MONGO_DATABASE=swa_matching
+      - OSRM_URL=http://osrm-vietnam:5000
+      - SEED_DEMO_DRIVERS=${SEED_DEMO_DRIVERS:-false}
     depends_on:
-      - scylladb
-      - kafka
+      mongodb:
+        condition: service_healthy
     networks:
       - swa-network
 
@@ -175,5 +210,6 @@ networks:
 
 volumes:
   postgres_data:
-  scylla_data:
+  sqlserver_data:
+  mongo_data:
   rabbitmq_data:

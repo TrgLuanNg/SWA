@@ -1,47 +1,5 @@
--- Initialize databases for Distributed Ride-Hailing Platform
-CREATE DATABASE swa_trip_db;
+-- PostgreSQL initialization for Payment Service only.
 CREATE DATABASE swa_payment_db;
-
--- Connect to swa_trip_db and setup PostGIS extension
-\c swa_trip_db;
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "postgis";
-
--- Schema for Trip Service
-CREATE TABLE IF NOT EXISTS trips (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    rider_id VARCHAR(64) NOT NULL,
-    driver_id VARCHAR(64),
-    status VARCHAR(32) NOT NULL DEFAULT 'REQUESTED',
-    pickup_lat DOUBLE PRECISION NOT NULL,
-    pickup_lng DOUBLE PRECISION NOT NULL,
-    pickup_address TEXT NOT NULL,
-    dropoff_lat DOUBLE PRECISION NOT NULL,
-    dropoff_lng DOUBLE PRECISION NOT NULL,
-    dropoff_address TEXT NOT NULL,
-    vehicle_tier VARCHAR(32) NOT NULL DEFAULT 'STANDARD_BIKE',
-    estimated_fare NUMERIC(12, 2) NOT NULL DEFAULT 0.00,
-    final_fare NUMERIC(12, 2),
-    distance_km DOUBLE PRECISION NOT NULL DEFAULT 0.0,
-    duration_mins INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    version INT NOT NULL DEFAULT 1
-);
-
-CREATE TABLE IF NOT EXISTS trip_events (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    trip_id UUID NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
-    previous_status VARCHAR(32),
-    new_status VARCHAR(32) NOT NULL,
-    actor_id VARCHAR(64) NOT NULL,
-    reason TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX IF NOT EXISTS idx_trips_rider_id ON trips(rider_id);
-CREATE INDEX IF NOT EXISTS idx_trips_driver_id ON trips(driver_id);
-CREATE INDEX IF NOT EXISTS idx_trips_status ON trips(status);
 
 -- Connect to swa_payment_db and setup Ledger Schema
 \c swa_payment_db;
