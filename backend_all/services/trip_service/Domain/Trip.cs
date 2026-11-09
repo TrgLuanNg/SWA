@@ -63,6 +63,91 @@ public class Trip
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     
     public int Version { get; set; } = 1; // Optimistic locking
+
+    public static Trip Create(
+        string riderId,
+        double pickupLat,
+        double pickupLng,
+        string pickupAddress,
+        double dropoffLat,
+        double dropoffLng,
+        string dropoffAddress,
+        string vehicleTier,
+        decimal estimatedFare,
+        double distanceKm,
+        int durationMins)
+    {
+        return new Trip
+        {
+            RiderId = riderId,
+            PickupLat = pickupLat,
+            PickupLng = pickupLng,
+            PickupAddress = pickupAddress,
+            DropoffLat = dropoffLat,
+            DropoffLng = dropoffLng,
+            DropoffAddress = dropoffAddress,
+            VehicleTier = vehicleTier.ToUpperInvariant(),
+            EstimatedFare = estimatedFare,
+            DistanceKm = distanceKm,
+            DurationMins = durationMins,
+            Status = TripStatus.Searching,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
+            Version = 1
+        };
+    }
+
+    public TripEvent Accept(string driverId)
+    {
+        if (Status != TripStatus.Searching && Status != TripStatus.Requested)
+        {
+            throw new InvalidOperationException($"Cannot accept trip in status '{Status}'");
+        }
+
+        var prevStatus = Status;
+        DriverId = driverId;
+        Status = TripStatus.Accepted;
+        UpdatedAt = DateTime.UtcNow;
+        Version++;
+
+        return new TripEvent
+        {
+            TripId = Id,
+            PreviousStatus = prevStatus,
+            NewStatus = TripStatus.Accepted,
+            ActorId = driverId,
+            Reason = "Driver accepted offer",
+            CreatedAt = DateTime.UtcNow
+        };
+    }
+
+    public TripEvent UpdateStatus(string targetStatus, string actorId, string? reason = null)
+    {
+        if (!TripStatus.CanTransition(Status, targetStatus))
+        {
+            throw new InvalidOperationException($"Invalid transition from '{Status}' to '{targetStatus}'");
+        }
+
+        var prevStatus = Status;
+        Status = targetStatus;
+        UpdatedAt = DateTime.UtcNow;
+        Version++;
+
+        if (targetStatus == TripStatus.Completed)
+        {
+            FinalFare = EstimatedFare;
+        }
+
+        return new TripEvent
+        {
+            TripId = Id,
+            PreviousStatus = prevStatus,
+            NewStatus = targetStatus,
+            ActorId = actorId,
+            Reason = reason,
+            CreatedAt = DateTime.UtcNow
+        };
+    }
 }
 
 public class TripEvent

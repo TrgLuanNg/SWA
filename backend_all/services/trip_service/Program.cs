@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using TripService.Application.Common.Interfaces;
+using TripService.Application.Services;
 using TripService.Infrastructure;
-using TripService.Services;
+using TripService.Infrastructure.External;
+using TripService.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,7 +30,11 @@ builder.Services.AddDbContext<TripDbContext>(options =>
     }
 });
 
-builder.Services.AddScoped<TripManager>();
+// Clean Architecture Dependency Injection
+builder.Services.AddScoped<ITripRepository, TripRepository>();
+builder.Services.AddHttpClient<IMatchingClient, HttpMatchingClient>();
+builder.Services.AddHttpClient<IPaymentClient, HttpPaymentClient>();
+builder.Services.AddScoped<ITripService, TripAppService>();
 
 builder.Services.AddCors(options =>
 {
