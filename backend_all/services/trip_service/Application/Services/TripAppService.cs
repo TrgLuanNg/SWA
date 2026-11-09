@@ -59,7 +59,6 @@ public class TripAppService : ITripService
             durationMins);
 
         await _repository.AddTripAsync(trip, cancellationToken);
-        await _repository.SaveChangesAsync(cancellationToken);
 
         var tripEvent = new TripEvent
         {

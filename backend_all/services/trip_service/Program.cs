@@ -32,8 +32,14 @@ builder.Services.AddDbContext<TripDbContext>(options =>
 
 // Clean Architecture Dependency Injection
 builder.Services.AddScoped<ITripRepository, TripRepository>();
-builder.Services.AddHttpClient<IMatchingClient, HttpMatchingClient>();
-builder.Services.AddHttpClient<IPaymentClient, HttpPaymentClient>();
+builder.Services.AddHttpClient<IMatchingClient, HttpMatchingClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+builder.Services.AddHttpClient<IPaymentClient, HttpPaymentClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddScoped<ITripService, TripAppService>();
 
 builder.Services.AddCors(options =>

@@ -31,6 +31,11 @@ public class TripsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TripResponseDto>> CreateTrip([FromBody] CreateTripRequestDto req)
     {
+        if (string.IsNullOrWhiteSpace(req.RiderId))
+        {
+            return BadRequest(new { error = "RiderId is required" });
+        }
+
         var trip = await _tripService.CreateTripAsync(req);
         return CreatedAtAction(nameof(GetTrip), new { id = trip.Id }, trip);
     }
@@ -62,6 +67,10 @@ public class TripsController : ControllerBase
         catch (InvalidOperationException ex)
         {
             return Conflict(new { error = ex.Message });
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            return Conflict(new { error = "Trip has already been accepted or modified by another driver" });
         }
     }
 
