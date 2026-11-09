@@ -3,10 +3,10 @@ namespace TripService.Domain.Services;
 public record VehicleTierInfo(
     string Id,
     string Name,
-    string Capacity,
+    int Capacity,
     decimal BaseFare,
     decimal PerKmRate,
-    int EtaMins,
+    double EtaMins,
     string Icon
 );
 
@@ -14,9 +14,9 @@ public static class FareCalculator
 {
     private static readonly List<VehicleTierInfo> AvailableTiers =
     [
-        new("STANDARD_BIKE", "SWA Moto", "1 Rider", 15000m, 6000m, 3, ""),
-        new("COMFORT_CAR", "SWA Car 4-Seat", "4 Riders", 25000m, 11000m, 5, ""),
-        new("PREMIUM_XL", "SWA Premium 7-Seat", "7 Riders", 35000m, 15000m, 7, "")
+        new("STANDARD_BIKE", "SWA Moto", 1, 15000m, 6000m, 3.0, "🛵"),
+        new("COMFORT_CAR", "SWA Car 4-Seat", 4, 25000m, 11000m, 5.0, "🚗"),
+        new("PREMIUM_XL", "SWA Premium 7-Seat", 7, 35000m, 15000m, 7.0, "🚙")
     ];
 
     public static IReadOnlyList<VehicleTierInfo> GetVehicleTiers() => AvailableTiers;

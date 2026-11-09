@@ -22,10 +22,10 @@ public record EstimateFareRequestDto(
 public record VehicleTierDto(
     string Id,
     string Name,
-    string Capacity,
+    int Capacity,
     decimal BaseFare,
     decimal PerKmRate,
-    int EtaMins,
+    double EtaMins,
     string Icon
 );
 
