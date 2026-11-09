@@ -3,6 +3,9 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY PaymentService.csproj ./
+COPY Domain/PaymentService.Domain.csproj Domain/
+COPY Application/PaymentService.Application.csproj Application/
+COPY Infrastructure/PaymentService.Infrastructure.csproj Infrastructure/
 RUN dotnet restore PaymentService.csproj
 
 COPY . ./

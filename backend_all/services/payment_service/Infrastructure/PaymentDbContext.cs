@@ -25,7 +25,7 @@ public class PaymentDbContext : DbContext
             entity.HasIndex(e => e.AccountNumber).IsUnique();
             entity.Property(e => e.Name).IsRequired().HasMaxLength(128);
             entity.Property(e => e.Type).IsRequired().HasMaxLength(32);
-            entity.Property(e => e.Balance).HasPrecision(14, 2);
+            entity.Property(e => e.Balance).HasPrecision(14, 2).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<JournalEntry>(entity =>
@@ -39,6 +39,7 @@ public class PaymentDbContext : DbContext
                   .WithOne()
                   .HasForeignKey(p => p.JournalEntryId)
                   .OnDelete(DeleteBehavior.Cascade);
+            entity.Navigation(e => e.Postings).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         modelBuilder.Entity<Posting>(entity =>
@@ -52,17 +53,17 @@ public class PaymentDbContext : DbContext
         });
     }
 
-    public void SeedDefaults()
+    public async Task SeedDefaultsAsync(CancellationToken cancellationToken = default)
     {
-        if (!Accounts.Any())
+        if (!await Accounts.AnyAsync(cancellationToken))
         {
             Accounts.AddRange(
-                new Account { Id = Guid.Parse("11111111-1111-1111-1111-111111111111"), AccountNumber = "1010", Name = "Asset:PlatformBank", Type = AccountType.Asset, Balance = 500000000.00m, Currency = "VND" },
-                new Account { Id = Guid.Parse("22222222-2222-2222-2222-222222222222"), AccountNumber = "2010", Name = "Liability:RiderWalletPool", Type = AccountType.Liability, Balance = 10000000.00m, Currency = "VND" },
-                new Account { Id = Guid.Parse("33333333-3333-3333-3333-333333333333"), AccountNumber = "2020", Name = "Liability:DriverPayablePool", Type = AccountType.Liability, Balance = 5000000.00m, Currency = "VND" },
-                new Account { Id = Guid.Parse("44444444-4444-4444-4444-444444444444"), AccountNumber = "4010", Name = "Revenue:PlatformCommission", Type = AccountType.Revenue, Balance = 0.00m, Currency = "VND" }
+                Account.Create(Guid.Parse("11111111-1111-1111-1111-111111111111"), "1010", "Asset:PlatformBank", AccountType.Asset, 500000000.00m),
+                Account.Create(Guid.Parse("22222222-2222-2222-2222-222222222222"), "2010", "Liability:RiderWalletPool", AccountType.Liability, 10000000.00m),
+                Account.Create(Guid.Parse("33333333-3333-3333-3333-333333333333"), "2020", "Liability:DriverPayablePool", AccountType.Liability, 5000000.00m),
+                Account.Create(Guid.Parse("44444444-4444-4444-4444-444444444444"), "4010", "Revenue:PlatformCommission", AccountType.Revenue, 0.00m)
             );
-            SaveChanges();
+            await SaveChangesAsync(cancellationToken);
         }
     }
 }

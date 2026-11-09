@@ -7,11 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.*" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.*" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.*" />
-    <PackageReference Include="RabbitMQ.Client" Version="6.8.1" />
+    <ProjectReference Include="Application/PaymentService.Application.csproj" />
+    <ProjectReference Include="Infrastructure/PaymentService.Infrastructure.csproj" />
+    <Compile Remove="Domain/**/*.cs;Application/**/*.cs;Infrastructure/**/*.cs;Tests/**/*.cs" />
+    <Content Remove="Domain/**;Application/**;Infrastructure/**;Tests/**" />
+    <None Remove="Domain/**;Application/**;Infrastructure/**;Tests/**" />
   </ItemGroup>
 
 </Project>
