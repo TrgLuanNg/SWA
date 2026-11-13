@@ -6,7 +6,7 @@ import { AddressSearch } from "./components/AddressSearch";
 interface VehicleTier {
   id: string;
   name: string;
-  capacity: string;
+  capacity: number;
   baseFare: number;
   perKm: number;
   etaMins: number;
@@ -44,9 +44,9 @@ export default function App() {
 
   // Dynamic Vehicle Tiers fetched from TripService
   const [vehicleTiers, setVehicleTiers] = useState<VehicleTier[]>([
-    { id: "STANDARD_BIKE", name: "SWA Moto", capacity: "1 Rider", baseFare: 15000, perKm: 6000, etaMins: 3, icon: "🛵" },
-    { id: "COMFORT_CAR", name: "SWA Car 4-Seat", capacity: "4 Riders", baseFare: 25000, perKm: 11000, etaMins: 5, icon: "🚗" },
-    { id: "PREMIUM_XL", name: "SWA Premium 7-Seat", capacity: "7 Riders", baseFare: 35000, perKm: 15000, etaMins: 7, icon: "🚙" },
+    { id: "STANDARD_BIKE", name: "SWA Moto", capacity: 1, baseFare: 15000, perKm: 6000, etaMins: 3.0, icon: "🛵" },
+    { id: "COMFORT_CAR", name: "SWA Car 4-Seat", capacity: 4, baseFare: 25000, perKm: 11000, etaMins: 5.0, icon: "🚗" },
+    { id: "PREMIUM_XL", name: "SWA Premium 7-Seat", capacity: 7, baseFare: 35000, perKm: 15000, etaMins: 7.0, icon: "🚙" },
   ]);
 
   const [selectedTier, setSelectedTier] = useState<string>("STANDARD_BIKE");
@@ -87,10 +87,10 @@ export default function App() {
                 setVehicleTiers(tiers.map((t: any) => ({
                   id: t.id,
                   name: t.name,
-                  capacity: t.capacity,
+                  capacity: Number(t.capacity) || 1,
                   baseFare: t.baseFare,
                   perKm: t.perKmRate || t.perKm,
-                  etaMins: t.etaMins,
+                  etaMins: Number(t.etaMins) || 3.0,
                   icon: t.icon
                 })));
               }
@@ -427,7 +427,7 @@ export default function App() {
                         <div className="tier-icon">{tier.icon}</div>
                         <div className="tier-meta">
                           <span className="tier-name">{tier.name}</span>
-                          <span className="tier-capacity">{tier.capacity} • ETA ~{tier.etaMins}m</span>
+                          <span className="tier-capacity">{tier.capacity} {tier.capacity === 1 ? "Rider" : "Riders"} • ETA ~{tier.etaMins}m</span>
                         </div>
                         <div className="tier-fare-group">
                           <span className="tier-fare">{tierFare.toLocaleString("vi-VN")} ₫</span>

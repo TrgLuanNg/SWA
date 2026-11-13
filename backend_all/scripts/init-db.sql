@@ -43,6 +43,23 @@ CREATE INDEX IF NOT EXISTS idx_trips_rider_id ON trips(rider_id);
 CREATE INDEX IF NOT EXISTS idx_trips_driver_id ON trips(driver_id);
 CREATE INDEX IF NOT EXISTS idx_trips_status ON trips(status);
 
+-- Table for Vehicle Tiers
+CREATE TABLE IF NOT EXISTS vehicle_tiers (
+    id VARCHAR(32) PRIMARY KEY,
+    name VARCHAR(64) NOT NULL,
+    capacity INT NOT NULL,
+    base_fare NUMERIC(12, 2) NOT NULL,
+    per_km_rate NUMERIC(12, 2) NOT NULL,
+    eta_mins DOUBLE PRECISION NOT NULL,
+    icon VARCHAR(16) NOT NULL DEFAULT ''
+);
+
+INSERT INTO vehicle_tiers (id, name, capacity, base_fare, per_km_rate, eta_mins, icon) VALUES
+('STANDARD_BIKE', 'SWA Moto', 1, 15000.00, 6000.00, 3.0, '🛵'),
+('COMFORT_CAR', 'SWA Car 4-Seat', 4, 25000.00, 11000.00, 5.0, '🚗'),
+('PREMIUM_XL', 'SWA Premium 7-Seat', 7, 35000.00, 15000.00, 7.0, '🚙')
+ON CONFLICT (id) DO NOTHING;
+
 -- Connect to swa_payment_db and setup Ledger Schema
 \c swa_payment_db;
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
