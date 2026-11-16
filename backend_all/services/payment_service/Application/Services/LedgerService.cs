@@ -1,5 +1,7 @@
+using PaymentService.Application.Common;
 using PaymentService.Application.Common.Interfaces;
-using PaymentService.Application.DTOs;
+using PaymentService.Application.DTOs.Requests;
+using PaymentService.Application.DTOs.Responses;
 using PaymentService.Domain;
 
 namespace PaymentService.Application.Services;
@@ -8,9 +10,9 @@ public sealed class LedgerService(ILedgerRepository repository) : ILedgerService
 {
     public async Task<JournalEntryDto> SettleTripAsync(TripSettlementRequest request, CancellationToken cancellationToken = default)
     {
-        LedgerRules.Required(request.TripId, nameof(request.TripId), 128);
-        LedgerRules.Required(request.RiderId, nameof(request.RiderId), 128);
-        LedgerRules.Required(request.DriverId, nameof(request.DriverId), 128);
+        PaymentRequestGuard.Required(request.TripId, nameof(request.TripId), 128);
+        PaymentRequestGuard.Required(request.RiderId, nameof(request.RiderId), 128);
+        PaymentRequestGuard.Required(request.DriverId, nameof(request.DriverId), 128);
         var settlement = SettlementPolicy.Calculate(request.TotalFare, request.Currency);
         return await RecordAsync(
             request.IdempotencyKey ?? $"trip-settle-{request.TripId}",
@@ -21,9 +23,9 @@ public sealed class LedgerService(ILedgerRepository repository) : ILedgerService
 
     public async Task<JournalEntryDto> TopUpWalletAsync(WalletTopUpRequest request, CancellationToken cancellationToken = default)
     {
-        LedgerRules.Required(request.UserId, nameof(request.UserId), 128);
-        LedgerRules.Required(request.ReferenceId, nameof(request.ReferenceId), 128);
-        LedgerRules.PositiveAmount(request.Amount);
+        PaymentRequestGuard.Required(request.UserId, nameof(request.UserId), 128);
+        PaymentRequestGuard.Required(request.ReferenceId, nameof(request.ReferenceId), 128);
+        PaymentRequestGuard.PositiveAmount(request.Amount);
         return await RecordAsync(
             request.IdempotencyKey ?? $"wallet-topup-{request.ReferenceId}", request.ReferenceId,
             $"Wallet top-up for User {request.UserId}: {request.Amount} VND",
@@ -34,7 +36,7 @@ public sealed class LedgerService(ILedgerRepository repository) : ILedgerService
     private async Task<JournalEntryDto> RecordAsync(string key, string referenceId, string description,
         IReadOnlyList<PostingInstruction> postings, CancellationToken cancellationToken)
     {
-        LedgerRules.Required(key, "IdempotencyKey", 128);
+        PaymentRequestGuard.Required(key, "IdempotencyKey", 128);
         var existing = await repository.FindByIdempotencyKeyAsync(key, cancellationToken);
         if (existing != null) return ToDto(existing);
 
@@ -47,7 +49,7 @@ public sealed class LedgerService(ILedgerRepository repository) : ILedgerService
 
     public Task<decimal> GetDriverEarningsAsync(string driverId, CancellationToken cancellationToken = default)
     {
-        LedgerRules.Required(driverId, nameof(driverId), 128);
+        PaymentRequestGuard.Required(driverId, nameof(driverId), 128);
         return repository.GetDriverEarningsAsync(driverId, cancellationToken);
     }
 

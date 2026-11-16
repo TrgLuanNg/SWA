@@ -1,6 +1,5 @@
 **/bin/
 **/obj/
-Tests/
 .git/
 .vscode/
 Dockerfile

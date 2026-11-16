@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using PaymentService.Application.DTOs;
-using PaymentService.Application.Services;
+using PaymentService.Application.Common.Interfaces;
+using PaymentService.Application.DTOs.Requests;
 
 namespace PaymentService.Controllers;
 

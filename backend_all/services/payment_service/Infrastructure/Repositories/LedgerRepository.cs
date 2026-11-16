@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-using PaymentService.Application.Common.Exceptions;
+using PaymentService.Application.Common;
 using PaymentService.Application.Common.Interfaces;
 using PaymentService.Domain;
 

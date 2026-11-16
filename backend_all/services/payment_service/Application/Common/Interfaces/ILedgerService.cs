@@ -1,6 +1,7 @@
-using PaymentService.Application.DTOs;
+using PaymentService.Application.DTOs.Requests;
+using PaymentService.Application.DTOs.Responses;
 
-namespace PaymentService.Application.Services;
+namespace PaymentService.Application.Common.Interfaces;
 
 public interface ILedgerService
 {

@@ -1,6 +1,12 @@
-namespace PaymentService.Domain;
+using PaymentService.Domain;
 
-public static class LedgerRules
+namespace PaymentService.Application.Common;
+
+/// <summary>
+/// Guards applied to payment use-case input before it reaches the domain model.
+/// Entity accounting invariants remain enforced by the domain types.
+/// </summary>
+public static class PaymentRequestGuard
 {
     public const decimal MaximumAmount = 999999999999.99m;
 
@@ -14,12 +20,6 @@ public static class LedgerRules
     {
         if (amount <= 0 || amount > MaximumAmount || decimal.Round(amount, 2) != amount)
             throw new LedgerValidationException("Amount must be positive, fit NUMERIC(14,2), and have at most two decimal places.");
-    }
-
-    public static void Balance(decimal amount)
-    {
-        if (Math.Abs(amount) > MaximumAmount || decimal.Round(amount, 2) != amount)
-            throw new LedgerValidationException("Account balance must fit NUMERIC(14,2).");
     }
 
     public static void Currency(string? currency)

@@ -17,6 +17,18 @@ public static class PostingDirection
 
 public record PostingInstruction(string AccountNumber, decimal Amount, string Direction);
 
+/// <summary>
+/// Accounting invariants shared by the ledger entities. These stay in the
+/// domain model and never depend on application use-case rules.
+/// </summary>
+internal static class LedgerMoney
+{
+    public const decimal MaximumAmount = 999999999999.99m;
+
+    public static bool Fits(decimal value) =>
+        Math.Abs(value) <= MaximumAmount && decimal.Round(value, 2) == value;
+}
+
 public class Account
 {
     private Account() { }
@@ -31,12 +43,16 @@ public class Account
 
     public static Account Create(Guid id, string number, string name, string type, decimal balance, string currency = "VND")
     {
-        LedgerRules.Required(number, nameof(number), 32);
-        LedgerRules.Required(name, nameof(name), 128);
+        if (string.IsNullOrWhiteSpace(number) || number.Length > 32)
+            throw new LedgerValidationException("number is required and must not exceed 32 characters.");
+        if (string.IsNullOrWhiteSpace(name) || name.Length > 128)
+            throw new LedgerValidationException("name is required and must not exceed 128 characters.");
         if (type is not (AccountType.Asset or AccountType.Liability or AccountType.Equity or AccountType.Revenue or AccountType.Expense))
             throw new LedgerValidationException("Invalid account type.");
-        LedgerRules.Currency(currency);
-        LedgerRules.Balance(balance);
+        if (currency != "VND")
+            throw new LedgerValidationException("Only VND is supported.");
+        if (!LedgerMoney.Fits(balance))
+            throw new LedgerValidationException("Account balance must fit NUMERIC(14,2).");
         return new Account { Id = id, AccountNumber = number, Name = name, Type = type, Balance = balance, Currency = currency };
     }
 
@@ -64,10 +80,12 @@ public class JournalEntry
     public static JournalEntry Record(string key, string? referenceId, string description,
         IReadOnlyList<PostingInstruction> instructions, IReadOnlyDictionary<string, Account> accounts)
     {
-        LedgerRules.Required(key, nameof(key), 128);
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 128)
+            throw new LedgerValidationException("key is required and must not exceed 128 characters.");
         if (referenceId?.Length > 128)
             throw new LedgerValidationException("ReferenceId must not exceed 128 characters.");
-        LedgerRules.Required(description, nameof(description), int.MaxValue);
+        if (string.IsNullOrWhiteSpace(description))
+            throw new LedgerValidationException("description is required.");
         if (instructions.Count < 2)
             throw new LedgerValidationException("A journal entry must contain at least two postings.");
 
@@ -76,13 +94,15 @@ public class JournalEntry
         var deltas = new Dictionary<Account, decimal>();
         foreach (var instruction in instructions)
         {
-            LedgerRules.PositiveAmount(instruction.Amount);
+            if (instruction.Amount <= 0 || !LedgerMoney.Fits(instruction.Amount))
+                throw new LedgerValidationException("Amount must be positive, fit NUMERIC(14,2), and have at most two decimal places.");
             var direction = instruction.Direction?.ToUpperInvariant();
             if (direction is not (PostingDirection.Debit or PostingDirection.Credit))
                 throw new LedgerValidationException("Direction must be DEBIT or CREDIT.");
             if (!accounts.TryGetValue(instruction.AccountNumber, out var account))
                 throw new LedgerAccountNotFoundException(instruction.AccountNumber);
-            LedgerRules.Currency(account.Currency);
+            if (account.Currency != "VND")
+                throw new LedgerValidationException("Only VND is supported.");
             if (direction == PostingDirection.Debit) debits += instruction.Amount;
             else credits += instruction.Amount;
             normalized.Add((account, instruction.Amount, direction));
@@ -94,7 +114,8 @@ public class JournalEntry
 
         // Validate the entire entry before changing any account.
         foreach (var (account, delta) in deltas)
-            LedgerRules.Balance(account.Balance + delta);
+            if (!LedgerMoney.Fits(account.Balance + delta))
+                throw new LedgerValidationException("Account balance must fit NUMERIC(14,2).");
 
         var entry = new JournalEntry { IdempotencyKey = key, ReferenceId = referenceId, Description = description };
         foreach (var posting in normalized)

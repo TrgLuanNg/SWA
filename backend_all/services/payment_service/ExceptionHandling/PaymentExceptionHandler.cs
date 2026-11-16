@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
-using PaymentService.Application.Common.Exceptions;
+using PaymentService.Application.Common;
 using PaymentService.Domain;
 
 namespace PaymentService.ExceptionHandling;
