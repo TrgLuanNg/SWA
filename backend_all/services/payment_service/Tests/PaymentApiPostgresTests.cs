@@ -1,44 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.AspNetCore.Http;
+using PaymentService.Application.Common.Exceptions;
 using PaymentService.Application.DTOs;
-using PaymentService.Infrastructure;
+using PaymentService.ExceptionHandling;
 using Xunit;
 
-namespace PaymentService.Tests;
+namespace PaymentService.PostgresTests;
 
-public sealed class PaymentApiFactory : WebApplicationFactory<Program>
-{
-    private readonly SqliteConnection _connection = new("Data Source=:memory:");
-
-    public PaymentApiFactory() => _connection.Open();
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.UseEnvironment("Testing");
-        builder.ConfigureServices(services =>
-        {
-            services.RemoveAll<DbContextOptions<PaymentDbContext>>();
-            services.RemoveAll<IDbContextOptionsConfiguration<PaymentDbContext>>();
-            services.AddDbContext<PaymentDbContext>(options => options.UseSqlite(_connection));
-        });
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-        if (disposing) _connection.Dispose();
-    }
-}
-
-public class PaymentApiTests
+public class PaymentApiPostgresTests
 {
     [Fact]
     public async Task Topup_settlement_replay_and_queries_preserve_the_api_contract()
@@ -107,7 +78,37 @@ public class PaymentApiTests
             Assert.False(string.IsNullOrWhiteSpace(error.GetProperty("error").GetString()));
         }
 
+        foreach (var request in new[]
+        {
+            new WalletTopUpRequest("rider", 0, "ref"),
+            new WalletTopUpRequest("rider", 100, ""),
+            new WalletTopUpRequest("rider", 0.001m, "ref")
+        })
+        {
+            var response = await client.PostAsJsonAsync("/api/payments/wallet/topup", request);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/payments/ledger?limit=-1")).StatusCode);
         Assert.Empty((await client.GetFromJsonAsync<List<JournalEntryDto>>("/api/payments/ledger"))!);
+    }
+
+    [Fact]
+    public async Task Payment_conflict_exception_maps_to_http_409()
+    {
+        var handler = new PaymentExceptionHandler();
+        using var body = new MemoryStream();
+        var context = new DefaultHttpContext();
+        context.Response.Body = body;
+
+        var handled = await handler.TryHandleAsync(context, new PaymentConflictException("conflict"), CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status409Conflict, context.Response.StatusCode);
+        body.Position = 0;
+        using var reader = new StreamReader(body);
+        var payload = await reader.ReadToEndAsync();
+        Assert.Contains("\"success\":false", payload);
+        Assert.Contains("conflict", payload);
     }
 }

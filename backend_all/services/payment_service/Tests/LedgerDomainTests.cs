@@ -1,7 +1,7 @@
 using PaymentService.Domain;
 using Xunit;
 
-namespace PaymentService.Tests;
+namespace PaymentService.PostgresTests;
 
 public class LedgerDomainTests
 {
@@ -16,7 +16,7 @@ public class LedgerDomainTests
         var account = Account.Create(Guid.NewGuid(), "A", "Account", type, 100);
         var contra = Account.Create(Guid.NewGuid(), "B", "Contra", AccountType.Asset, 100);
         var entry = JournalEntry.Record("key", "ref", "description",
-            [new("A", 10, "debit"), new("B", 10, "credit")],
+            [new("A", 10, "DEBIT"), new("B", 10, "CREDIT")],
             new Dictionary<string, Account> { ["A"] = account, ["B"] = contra });
 
         Assert.Equal(expected, account.Balance);
@@ -66,4 +66,14 @@ public class LedgerDomainTests
     [Fact]
     public void Unsupported_currency_is_rejected() =>
         Assert.Throws<LedgerValidationException>(() => SettlementPolicy.Calculate(100, "USD"));
+
+    [Fact]
+    public void Entity_rejects_three_decimal_precision_even_if_application_guard_is_bypassed()
+    {
+        var account = Account.Create(Guid.NewGuid(), "A", "Account", AccountType.Asset, 100);
+        Assert.Throws<LedgerValidationException>(() => JournalEntry.Record("key", "ref", "description",
+            [new("A", 1.001m, "DEBIT"), new("A", 1.001m, "CREDIT")],
+            new Dictionary<string, Account> { ["A"] = account }));
+        Assert.Equal(100, account.Balance);
+    }
 }
