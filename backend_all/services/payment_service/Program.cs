@@ -1,4 +1,4 @@
-using PaymentService.Application.Common.Interfaces;
+using PaymentService.Application.Interfaces;
 using PaymentService.Application.Services;
 using PaymentService.ExceptionHandling;
 using PaymentService.Infrastructure;

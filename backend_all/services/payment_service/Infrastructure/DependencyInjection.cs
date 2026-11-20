@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using PaymentService.Application.Common.Interfaces;
+using PaymentService.Application.Interfaces;
 using PaymentService.Infrastructure.Repositories;
 
 namespace PaymentService.Infrastructure;

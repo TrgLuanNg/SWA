@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using PaymentService.Application.Common;
-using PaymentService.Application.Common.Interfaces;
+using PaymentService.Application.Interfaces;
 using PaymentService.Domain;
 
 namespace PaymentService.Infrastructure.Repositories;

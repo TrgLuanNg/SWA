@@ -1,6 +1,6 @@
 using PaymentService.Domain;
 
-namespace PaymentService.Application.Common.Interfaces;
+namespace PaymentService.Application.Interfaces;
 
 public interface ILedgerRepository
 {

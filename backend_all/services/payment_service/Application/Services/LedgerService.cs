@@ -1,5 +1,5 @@
 using PaymentService.Application.Common;
-using PaymentService.Application.Common.Interfaces;
+using PaymentService.Application.Interfaces;
 using PaymentService.Application.DTOs.Requests;
 using PaymentService.Application.DTOs.Responses;
 using PaymentService.Domain;
