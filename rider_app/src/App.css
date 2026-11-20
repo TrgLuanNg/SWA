@@ -3,7 +3,7 @@
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Surface System (Kinetic Grid) */
-  --surface-canvas: #f8f9ff;
+  --surface-canvas: #f5f8f7;
   --surface-card: #ffffff;
   --surface-recessed: #eef1f4;
   --surface-divider: #e2e8f0;
@@ -25,8 +25,8 @@
   --critical-red: #dc2626;
 
   /* Radii */
-  --radius-default: 4px;
-  --radius-lg: 8px;
+  --radius-default: 8px;
+  --radius-lg: 14px;
   --radius-full: 9999px;
 
   /* Spacing Scale (4px base) */
@@ -41,7 +41,6 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  box-shadow: none !important; /* Absolute 2D flat architecture, zero shadows */
 }
 
 body {
@@ -59,13 +58,14 @@ body {
 .app-shell {
   display: flex;
   height: 100vh;
-  width: 100vw;
+  height: 100dvh;
+  width: 100%;
   background-color: var(--surface-canvas);
 }
 
 .sidebar {
-  width: 420px;
-  min-width: 420px;
+  flex: 0 0 clamp(340px, 36vw, 420px);
+  min-width: 0;
   height: 100%;
   background-color: var(--surface-card);
   border-right: 1px solid var(--surface-divider);
@@ -77,6 +77,7 @@ body {
 
 .map-viewport {
   flex: 1;
+  min-width: 0;
   height: 100%;
   position: relative;
   background-color: #f1f4f8;
@@ -90,6 +91,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 
 .logo-tag {
@@ -104,7 +107,7 @@ body {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
-  padding: 2px 6px;
+  padding: 5px 8px;
   border-radius: var(--radius-default);
   letter-spacing: 0.05em;
 }
@@ -123,6 +126,7 @@ body {
   flex-direction: column;
   gap: var(--space-lg);
   flex: 1;
+  background-color: var(--surface-canvas);
 }
 
 /* Typography Classes */
@@ -165,10 +169,37 @@ body {
   background-color: var(--surface-card);
   border: 1px solid var(--surface-divider);
   border-radius: var(--radius-lg);
-  padding: var(--space-md);
+  padding: var(--space-lg);
   display: flex;
   flex-direction: column;
+  gap: var(--space-md);
+}
+
+.route-node {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-sm);
+}
+
+.node-marker {
+  flex: 0 0 8px;
+  height: 8px;
+  margin-top: 4px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+.node-text {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-xs);
+}
+
+.node-label {
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
 }
 
 .waypoint-row {
@@ -232,7 +263,8 @@ body {
 }
 
 /* Vehicle Tier Selection Cards */
-.tiers-container {
+.tiers-container,
+.tier-catalog {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -246,6 +278,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-sm);
   cursor: pointer;
   transition: border-color 0.1s linear, background-color 0.1s linear;
 }
@@ -256,8 +289,42 @@ body {
 }
 
 .tier-card.selected {
-  border: 2px solid var(--primary-emerald);
+  border-color: var(--primary-emerald);
   background-color: var(--surface-tint-emerald);
+}
+
+.tier-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  aspect-ratio: 1;
+  background: var(--surface-recessed);
+  border-radius: var(--radius-default);
+}
+
+.tier-card.selected .tier-icon {
+  background-color: #d1fae5;
+}
+
+.tier-meta {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.tier-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tier-capacity {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.tier-fare-group {
+  white-space: nowrap;
 }
 
 .tier-info-left {
@@ -320,10 +387,20 @@ body {
   border: 1px solid #a7f3d0;
 }
 
+.badge-online {
+  background-color: var(--surface-tint-emerald);
+  color: var(--primary-emerald-hover);
+}
+
+.badge-offline {
+  background-color: #fef2f2;
+  color: var(--critical-red);
+}
+
 /* Buttons */
 .btn-primary {
-  height: 42px;
-  background-color: var(--primary-emerald);
+  min-height: 44px;
+  background-color: var(--primary-emerald-hover);
   color: var(--ink-white);
   border: 0;
   border-radius: var(--radius-default);
@@ -339,7 +416,7 @@ body {
 }
 
 .btn-primary:hover {
-  background-color: var(--primary-emerald-hover);
+  background-color: #065f46;
 }
 
 .btn-secondary {
@@ -396,6 +473,8 @@ body {
   border: 1px solid var(--surface-divider);
   border-radius: var(--radius-lg);
   padding: var(--space-md);
+  max-width: calc(100% - 68px);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -562,14 +641,17 @@ body {
   height: 38px;
   padding: 0 32px 0 32px;
   font-size: 13px;
+  font-family: inherit;
   border: 1px solid var(--surface-divider);
   border-radius: var(--radius-default);
-  background-color: var(--surface-card);
+  background-color: #f8fafc;
   color: var(--ink-primary);
 }
 
 .address-search-input:focus {
-  border-color: var(--ink-primary);
+  border-color: var(--primary-emerald);
+  background-color: var(--surface-card);
+  box-shadow: 0 0 0 2px #d1fae5;
   outline: none;
 }
 
@@ -602,9 +684,15 @@ body {
   max-height: 220px;
   overflow-y: auto;
   z-index: 1000;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
 }
 
 .address-search-item {
+  width: 100%;
+  background-color: var(--surface-card);
+  border: 0;
+  text-align: left;
+  font-family: inherit;
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -613,8 +701,24 @@ body {
   border-bottom: 1px solid var(--surface-recessed);
 }
 
-.address-search-item:last-child {
+.address-search-dropdown li:last-child .address-search-item {
   border-bottom: none;
+}
+
+.address-search-message {
+  padding: 8px 10px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.address-search-message button {
+  margin-left: 8px;
+  padding: 2px 6px;
+  color: var(--primary-emerald-hover);
+  background: var(--surface-tint-emerald);
+  border: 1px solid var(--surface-divider);
+  border-radius: var(--radius-default);
+  cursor: pointer;
 }
 
 .address-search-item:hover {
@@ -647,4 +751,35 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 680px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--surface-divider);
+  }
+
+  .map-viewport {
+    flex: 0 0 38%;
+    height: auto;
+  }
+
+  .map-overlay-panel {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+    padding: var(--space-sm);
+  }
+
+  .map-overlay-panel .label-mono {
+    font-size: 11px;
+  }
 }
