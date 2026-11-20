@@ -418,9 +418,9 @@ export default function App() {
       <aside className="sidebar">
         <header className="app-header">
           <div className="logo-tag">
-            <span className="badge-platform">DRIVER OPERATING SYSTEM</span>
+            <span className="badge-platform">SWA DRIVER OS</span>
           </div>
-          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+          <div className="driver-statuses">
             <span
               className="badge-status"
               style={{ cursor: "pointer", backgroundColor: "var(--surface-recessed)", border: "1px solid var(--surface-divider)" }}
@@ -541,8 +541,8 @@ export default function App() {
         )}
 
         <div className="sidebar-content">
-          {/* Nominatim OSM Address Search & Geocoding */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          {/* OpenStreetMap address search */}
+          <div className="location-card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span className="body-sm" style={{ fontWeight: 600, textTransform: "uppercase" }}>
                 Vị trí & Tìm kiếm địa chỉ (OSM)
@@ -584,7 +584,6 @@ export default function App() {
             </div>
             <button
               className={isOnline ? "btn-secondary" : "btn-primary"}
-              style={{ width: "120px", height: "36px" }}
               onClick={async () => {
                 const nextOnline = !isOnline;
                 setIsOnline(nextOnline);
@@ -730,7 +729,7 @@ export default function App() {
           )}
 
           {/* Driver Wallet & Balance Summary */}
-          <div style={{ marginTop: "auto", borderTop: "1px solid var(--surface-divider)", paddingTop: "12px" }}>
+          <div className="ledger-card" style={{ marginTop: "auto" }}>
             <span className="body-sm" style={{ fontWeight: 600, textTransform: "uppercase" }}>Driver Financial Ledger</span>
             <div className="receipt-row" style={{ marginTop: "6px" }}>
               <span className="body-sm">Payable Balance:</span>

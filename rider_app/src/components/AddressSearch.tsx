@@ -1,10 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
 
-interface NominatimResult {
-  place_id: number;
-  lat: string;
-  lon: string;
-  display_name: string;
+interface PhotonFeature {
+  geometry: { coordinates: [number, number] };
+  properties: {
+    name?: string;
+    street?: string;
+    housenumber?: string;
+    district?: string;
+    city?: string;
+    state?: string;
+  };
 }
 
 interface AddressSearchProps {
@@ -19,8 +24,10 @@ export const AddressSearch: React.FC<AddressSearchProps> = ({
   initialValue = ""
 }) => {
   const [query, setQuery] = useState(initialValue);
-  const [results, setResults] = useState<NominatimResult[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [results, setResults] = useState<PhotonFeature[]>([]);
+  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [selectedAddress, setSelectedAddress] = useState(initialValue);
+  const [retryCount, setRetryCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -35,62 +42,53 @@ export const AddressSearch: React.FC<AddressSearchProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Sync with external initialValue changes
   useEffect(() => {
-    if (initialValue) {
-      setQuery(initialValue);
-    }
+    setSelectedAddress(initialValue);
+    setQuery(initialValue);
   }, [initialValue]);
 
-  // Debounced search via Nominatim OpenStreetMap API
+  const searchTerm = query.trim();
   useEffect(() => {
-    if (!query.trim() || query.length < 3) {
-      setResults([]);
-      setIsLoading(false);
+    if (searchTerm.length < 3 || searchTerm === selectedAddress.trim()) {
       return;
     }
 
     const abortController = new AbortController();
     const timer = setTimeout(async () => {
-      setIsLoading(true);
+      setStatus("loading");
       try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          query
-        )}&countrycodes=vn&limit=5&addressdetails=1`;
-
-        const res = await fetch(url, {
-          signal: abortController.signal,
-          headers: {
-            "Accept-Language": "vi,en"
-          }
+        const params = new URLSearchParams({
+          q: searchTerm, countrycode: "VN", limit: "5", lat: "10.7769", lon: "106.7009",
         });
-
-        if (res.ok) {
-          const data: NominatimResult[] = await res.json();
-          setResults(data);
-          setIsOpen(data.length > 0);
+        const response = await fetch(`https://photon.komoot.io/api/?${params}`, {
+          signal: AbortSignal.any([abortController.signal, AbortSignal.timeout(8000)]),
+        });
+        if (!response.ok) throw new Error(`Address search returned HTTP ${response.status}`);
+        const data: { features: PhotonFeature[] } = await response.json();
+        if (!abortController.signal.aborted) {
+          setResults(data.features);
+          setStatus("ready");
         }
-      } catch (err: any) {
-        if (err.name !== "AbortError") {
-          console.warn("Nominatim search error:", err);
+      } catch {
+        if (!abortController.signal.aborted) {
+          setStatus("error");
         }
-      } finally {
-        setIsLoading(false);
       }
-    }, 400);
+    }, 650);
 
     return () => {
       clearTimeout(timer);
       abortController.abort();
     };
-  }, [query]);
+  }, [searchTerm, selectedAddress, retryCount]);
 
-  const handleSelect = (item: NominatimResult) => {
-    const lat = parseFloat(item.lat);
-    const lng = parseFloat(item.lon);
-    setQuery(item.display_name);
+  const handleSelect = (item: PhotonFeature, address: string) => {
+    const [lng, lat] = item.geometry.coordinates;
+    setSelectedAddress(address);
+    setQuery(address);
+    setStatus("idle");
     setIsOpen(false);
-    onSelectLocation(lat, lng, item.display_name);
+    onSelectLocation(lat, lng, address);
   };
 
   return (
@@ -103,21 +101,28 @@ export const AddressSearch: React.FC<AddressSearchProps> = ({
           placeholder={placeholder}
           value={query}
           onChange={(e) => {
+            if (e.target.value.trim() !== searchTerm) {
+              setResults([]);
+              setStatus("idle");
+            }
             setQuery(e.target.value);
             setIsOpen(true);
           }}
-          onFocus={() => {
-            if (results.length > 0) setIsOpen(true);
+          onFocus={() => setIsOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setIsOpen(false);
           }}
         />
-        {isLoading && <span className="address-search-spinner">⏳</span>}
+        {status === "loading" && <span className="address-search-spinner" aria-label="Đang tìm địa chỉ">⏳</span>}
         {query && (
           <button
             type="button"
             className="address-search-clear"
             onClick={() => {
               setQuery("");
+              setSelectedAddress("");
               setResults([]);
+              setStatus("idle");
               setIsOpen(false);
             }}
           >
@@ -126,22 +131,36 @@ export const AddressSearch: React.FC<AddressSearchProps> = ({
         )}
       </div>
 
-      {isOpen && results.length > 0 && (
+      {isOpen && searchTerm !== selectedAddress.trim() && status === "ready" && (
         <ul className="address-search-dropdown">
-          {results.map((item) => (
-            <li
-              key={item.place_id}
-              className="address-search-item"
-              onClick={() => handleSelect(item)}
-            >
-              <div className="address-item-icon">📍</div>
-              <div className="address-item-text">
-                <span className="address-item-title">{item.display_name.split(",")[0]}</span>
-                <span className="address-item-sub">{item.display_name}</span>
-              </div>
-            </li>
-          ))}
+          {results.length === 0 && (
+            <li className="address-search-message" role="status">Không tìm thấy địa chỉ. Thử thêm tên đường hoặc quận.</li>
+          )}
+          {results.map((item, index) => {
+            const { name, housenumber, street, district, city, state } = item.properties;
+            const streetAddress = [housenumber, street].filter(Boolean).join(" ");
+            const address = [...new Set([name, streetAddress, district, city, state].filter(Boolean))].join(", ");
+            return (
+              <li key={index}>
+                <button type="button" className="address-search-item" onClick={() => handleSelect(item, address)}>
+                  <span className="address-item-icon" aria-hidden="true">📍</span>
+                  <span className="address-item-text">
+                    <span className="address-item-title">{name || streetAddress || address}</span>
+                    <span className="address-item-sub">{address}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {isOpen && searchTerm !== selectedAddress.trim() && status === "error" && (
+        <div className="address-search-dropdown address-search-message">
+          <span role="status">Tạm thời không tìm được địa chỉ.</span>
+          <button type="button" onClick={() => { setStatus("loading"); setRetryCount((count) => count + 1); }}>
+            Thử lại
+          </button>
+        </div>
       )}
     </div>
   );
