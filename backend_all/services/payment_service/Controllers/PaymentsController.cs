@@ -1,80 +1,54 @@
 using Microsoft.AspNetCore.Mvc;
-using PaymentService.Services;
+using PaymentService.Application.Interfaces;
+using PaymentService.Application.DTOs.Requests;
 
 namespace PaymentService.Controllers;
 
 [ApiController]
 [Route("api/payments")]
-public class PaymentsController : ControllerBase
+public class PaymentsController(ILedgerService ledgerService) : ControllerBase
 {
-    private readonly LedgerService _ledgerService;
-
-    public PaymentsController(LedgerService ledgerService)
-    {
-        _ledgerService = ledgerService;
-    }
-
     [HttpPost("settle-trip")]
-    public async Task<IActionResult> SettleTrip([FromBody] TripSettlementRequest req)
+    public async Task<IActionResult> SettleTrip([FromBody] TripSettlementRequest request, CancellationToken cancellationToken)
     {
-        try
+        var entry = await ledgerService.SettleTripAsync(request, cancellationToken);
+        return Ok(new
         {
-            var entry = await _ledgerService.SettleTripAsync(req);
-            return Ok(new
-            {
-                success = true,
-                message = "Trip settled with balanced double-entry postings",
-                journalEntryId = entry.Id,
-                referenceId = entry.ReferenceId,
-                description = entry.Description,
-                createdAt = entry.CreatedAt
-            });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { success = false, error = ex.Message });
-        }
+            success = true,
+            message = "Trip settled with balanced double-entry postings",
+            journalEntryId = entry.Id,
+            referenceId = entry.ReferenceId,
+            description = entry.Description,
+            createdAt = entry.CreatedAt
+        });
     }
 
     [HttpPost("wallet/topup")]
-    public async Task<IActionResult> TopUpWallet([FromBody] WalletTopUpRequest req)
+    public async Task<IActionResult> TopUpWallet([FromBody] WalletTopUpRequest request, CancellationToken cancellationToken)
     {
-        try
+        var entry = await ledgerService.TopUpWalletAsync(request, cancellationToken);
+        return Ok(new
         {
-            var entry = await _ledgerService.TopUpWalletAsync(req);
-            return Ok(new
-            {
-                success = true,
-                message = "Wallet topped up successfully",
-                journalEntryId = entry.Id,
-                amount = req.Amount,
-                userId = req.UserId
-            });
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(new { success = false, error = ex.Message });
-        }
+            success = true,
+            message = "Wallet topped up successfully",
+            journalEntryId = entry.Id,
+            amount = request.Amount,
+            userId = request.UserId
+        });
     }
 
     [HttpGet("drivers/{driverId}/balance")]
-    public async Task<IActionResult> GetDriverBalance(string driverId)
+    public async Task<IActionResult> GetDriverBalance(string driverId, CancellationToken cancellationToken)
     {
-        var balance = await _ledgerService.GetDriverEarningsAsync(driverId);
+        var balance = await ledgerService.GetDriverEarningsAsync(driverId, cancellationToken);
         return Ok(new { driverId, balance, currency = "VND" });
     }
 
     [HttpGet("accounts")]
-    public async Task<IActionResult> GetAccounts()
-    {
-        var accounts = await _ledgerService.GetAccountsAsync();
-        return Ok(accounts);
-    }
+    public async Task<IActionResult> GetAccounts(CancellationToken cancellationToken) =>
+        Ok(await ledgerService.GetAccountsAsync(cancellationToken));
 
     [HttpGet("ledger")]
-    public async Task<IActionResult> GetLedger([FromQuery] int limit = 50)
-    {
-        var entries = await _ledgerService.GetRecentJournalEntriesAsync(limit);
-        return Ok(entries);
-    }
+    public async Task<IActionResult> GetLedger([FromQuery] int limit = 50, CancellationToken cancellationToken = default) =>
+        Ok(await ledgerService.GetRecentJournalEntriesAsync(limit, cancellationToken));
 }
