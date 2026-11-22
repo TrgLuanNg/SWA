@@ -141,6 +141,28 @@ export default function App() {
 
     const fetchRoute = async () => {
       try {
+        const osrmUrl =
+          `https://router.project-osrm.org/route/v1/driving/` +
+          `${pickupCoord.lng},${pickupCoord.lat};${dropoffCoord.lng},${dropoffCoord.lat}` +
+          `?overview=full&geometries=geojson`;
+        const osrmRes = await fetch(osrmUrl);
+        if (osrmRes.ok) {
+          const osrmData = await osrmRes.json();
+          const route = osrmData?.routes?.[0];
+          const coordinates = route?.geometry?.coordinates;
+          if (!isCancelled && osrmData.code === "Ok" && Array.isArray(coordinates) && coordinates.length > 1) {
+            setRoutePolyline(coordinates.map((point: [number, number]) => [point[1], point[0]]));
+            if (Number.isFinite(route.distance)) {
+              setDistanceKm(Math.round((route.distance / 1000) * 10) / 10);
+            }
+            return;
+          }
+        }
+      } catch {
+        // Try the matching service below
+      }
+
+      try {
         const res = await fetch(`${gatewayUrl}/api/matching/routing/shortest-path`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

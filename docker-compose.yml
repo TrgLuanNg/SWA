@@ -181,7 +181,7 @@ services:
     container_name: swa-rider-app
     restart: unless-stopped
     ports:
-      - "3000:80"
+      - "3010:80"
     depends_on:
       - api-gateway
     networks:

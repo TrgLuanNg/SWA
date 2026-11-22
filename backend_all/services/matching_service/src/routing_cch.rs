@@ -233,6 +233,23 @@ impl RoutingCchEngine {
     }
 
     pub fn find_shortest_path(&self, req: ShortestPathRequestDto) -> ShortestPathResponseDto {
+        let direct_dist =
+            haversine_distance_km(req.from_lat, req.from_lng, req.to_lat, req.to_lng);
+        let duration_sec = ((direct_dist / 30.0) * 3600.0).max(60.0) as u32;
+
+        // CCH is an embedded demo graph, not an authoritative road network.
+        // Do not report its generated shape as a real route. The API callers
+        // can use the straight endpoints as a visual fallback instead.
+        if direct_dist > 50.0 {
+            return ShortestPathResponseDto {
+                success: false,
+                distance_km: (direct_dist * 10.0).round() / 10.0,
+                duration_seconds: duration_sec,
+                polyline: vec![[req.from_lat, req.from_lng], [req.to_lat, req.to_lng]],
+                node_count: 0,
+            };
+        }
+
         let source_node = self.snap_to_nearest_node(req.from_lat, req.from_lng);
         let target_node = self.snap_to_nearest_node(req.to_lat, req.to_lng);
 

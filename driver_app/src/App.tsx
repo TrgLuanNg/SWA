@@ -95,7 +95,6 @@ export default function App() {
     }
 
     const fetchNavigationRoute = async () => {
-      try {
         let fromLat = profile.lat;
         let fromLng = profile.lng;
         let toLat = offer.pickupLat;
@@ -108,6 +107,25 @@ export default function App() {
           toLng = offer.dropoffLng;
         }
 
+      try {
+        const osrmUrl =
+          `https://router.project-osrm.org/route/v1/driving/` +
+          `${fromLng},${fromLat};${toLng},${toLat}` +
+          `?overview=full&geometries=geojson`;
+        const osrmRes = await fetch(osrmUrl);
+        if (osrmRes.ok) {
+          const osrmData = await osrmRes.json();
+          const coordinates = osrmData?.routes?.[0]?.geometry?.coordinates;
+          if (!isCancelled && osrmData.code === "Ok" && Array.isArray(coordinates) && coordinates.length > 1) {
+            setRoutePolyline(coordinates.map((point: [number, number]) => [point[1], point[0]]));
+            return;
+          }
+        }
+      } catch {
+        // Try the matching service below
+      }
+
+      try {
         const res = await fetch(`${gatewayUrl}/api/matching/routing/shortest-path`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
